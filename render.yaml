@@ -39,6 +39,10 @@ services:
     envVars:
       - key: NODE_VERSION
         value: 20.10.0
+      - key: NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
+        value: [REDACTED_CLERK_PUBLISHABLE]
+      - key: CLERK_SECRET_KEY
+        sync: false
       - key: NEXT_PUBLIC_API_URL
         fromService:
           type: web
