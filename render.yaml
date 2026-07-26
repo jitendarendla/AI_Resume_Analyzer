@@ -42,7 +42,7 @@ services:
       - key: NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
         value: [REDACTED_CLERK_PUBLISHABLE]
       - key: CLERK_SECRET_KEY
-        sync: false
+        value: [REDACTED_CLERK_SECRET]
       - key: NEXT_PUBLIC_API_URL
         fromService:
           type: web
