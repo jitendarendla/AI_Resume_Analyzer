@@ -6,7 +6,7 @@ class Settings(BaseSettings):
     VERSION: str = "1.0.0"
     API_V1_STR: str = "/api/v1"
     
-    # Firebase Realtime Database
+    # Firebase Realtime Database Regional URL
     FIREBASE_DATABASE_URL: str = os.getenv(
         "FIREBASE_DATABASE_URL",
         "[REDACTED_FIREBASE_URL]"
