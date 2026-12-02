@@ -49,21 +49,13 @@ export default function Navbar() {
         <div className="flex items-center gap-8">
           <Link
             href={isAuthed ? '/dashboard' : '/'}
-            className="flex items-center gap-2.5 text-[#171717] hover:opacity-80 transition-opacity duration-150"
+            className="flex items-center gap-2.5 text-[#171717] hover:opacity-85 transition-opacity duration-150"
           >
-            <span className="w-7 h-7 rounded-md bg-[#f4f4f5] border border-[rgba(23,23,23,0.1)] flex items-center justify-center shrink-0">
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 16 16"
-                fill="none"
-                aria-hidden="true"
-                className="text-[#171717]"
-              >
-                <rect x="2" y="2" width="12" height="12" rx="2" stroke="currentColor" strokeWidth="1.5" />
-                <path d="M5 6h6M5 9h6M5 12h3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-              </svg>
-            </span>
+            <img
+              src="/logo.png"
+              alt="AI Resume Analyzer logo"
+              className="w-7 h-7 rounded-md object-cover shrink-0 border border-[rgba(23,23,23,0.1)]"
+            />
             <span className="text-[15px] font-medium tracking-normal text-[#171717]">
               AI Resume Analyzer
             </span>

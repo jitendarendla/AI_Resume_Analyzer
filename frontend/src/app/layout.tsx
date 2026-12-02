@@ -4,6 +4,9 @@ import { AuthProvider } from '@/context/AuthContext';
 export const metadata = {
   title: 'AI Resume Analyzer',
   description: 'Bulk resume parsing, candidate screening, and structured Excel report generation',
+  icons: {
+    icon: '/logo.png',
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

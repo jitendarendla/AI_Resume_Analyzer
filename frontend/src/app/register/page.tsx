@@ -48,8 +48,13 @@ export default function RegisterPage() {
     <div className="min-h-screen bg-[#fafafa] text-[#171717] flex flex-col items-center justify-center p-6">
       <div className="w-full max-w-md space-y-6">
         <div className="flex items-center justify-between">
-          <Link href="/" className="text-[14px] font-medium text-[#171717] hover:opacity-80 transition-opacity">
-            AI Resume Analyzer
+          <Link href="/" className="flex items-center gap-2.5 text-[14px] font-medium text-[#171717] hover:opacity-80 transition-opacity">
+            <img
+              src="/logo.png"
+              alt="AI Resume Analyzer logo"
+              className="w-7 h-7 rounded-md object-cover shrink-0 border border-[rgba(23,23,23,0.1)]"
+            />
+            <span>AI Resume Analyzer</span>
           </Link>
           <Link href="/login" className="text-[13px] text-[#525252] hover:text-[#171717] transition-colors">
             Sign in
