@@ -168,22 +168,22 @@ export default function UploadPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#141415] text-[#ededed] pb-24" suppressHydrationWarning>
+    <div className="min-h-screen bg-[#fafafa] text-[#171717] pb-24" suppressHydrationWarning>
       <Navbar />
 
       <main className="pt-24 max-w-[1440px] mx-auto px-6 space-y-8">
-        <div className="border-b border-[rgba(237,237,237,0.08)] pb-6">
-          <h1 className="text-[28px] font-medium text-[#ededed]">Upload resumes</h1>
-          <p className="text-[13px] text-[#a1a1a6] mt-1">
+        <div className="border-b border-[rgba(23,23,23,0.08)] pb-6">
+          <h1 className="text-[28px] font-medium text-[#171717]">Upload resumes</h1>
+          <p className="text-[13px] text-[#525252] mt-1">
             Batch upload resumes into a named folder and export structured candidate data to Excel
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Upload Panel */}
-          <div className="lg:col-span-2 p-6 rounded-xl bg-[#19191b] border border-[rgba(237,237,237,0.08)] space-y-5">
+          <div className="lg:col-span-2 p-6 rounded-xl bg-white border border-[rgba(23,23,23,0.08)] shadow-[0_1px_2px_rgba(0,0,0,0.04)] space-y-5">
             <div className="space-y-1.5">
-              <label htmlFor="report-title" className="block text-[13px] text-[#a1a1a6]">
+              <label htmlFor="report-title" className="block text-[13px] text-[#525252]">
                 Folder / report title
               </label>
               <input
@@ -194,7 +194,7 @@ export default function UploadPage() {
                 placeholder="Senior Golang Batch"
                 value={reportName}
                 onChange={(e) => setReportName(e.target.value)}
-                className="w-full h-10 bg-[#141415] border border-[rgba(237,237,237,0.1)] text-[#ededed] text-[14px] rounded-lg px-3 focus:outline-none focus:border-[#3b82f6] placeholder-[#85858b]"
+                className="w-full h-10 bg-white border border-[rgba(23,23,23,0.14)] text-[#171717] text-[14px] rounded-lg px-3 focus:outline-none focus:border-[#2563eb] placeholder-[#737373]"
               />
             </div>
 
@@ -205,17 +205,17 @@ export default function UploadPage() {
               onDrop={handleDrop}
               className={`border border-dashed rounded-xl p-8 text-center transition-colors duration-150 ${
                 dragActive
-                  ? 'border-[#3b82f6] bg-[#3b82f6]/10'
-                  : 'border-[rgba(237,237,237,0.14)] bg-[#141415]'
+                  ? 'border-[#2563eb] bg-[#eff6ff]'
+                  : 'border-[rgba(23,23,23,0.18)] bg-[#fafafa]'
               }`}
             >
-              <div className="w-10 h-10 rounded-lg bg-[#232325] border border-[rgba(237,237,237,0.08)] text-[#a1a1a6] flex items-center justify-center mx-auto mb-3">
+              <div className="w-10 h-10 rounded-lg bg-white border border-[rgba(23,23,23,0.1)] text-[#525252] flex items-center justify-center mx-auto mb-3 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
                 <Upload className="w-4 h-4" strokeWidth={1.5} />
               </div>
-              <p className="text-[14px] font-medium text-[#ededed]">
+              <p className="text-[14px] font-medium text-[#171717]">
                 Drop resume files or a folder here
               </p>
-              <p className="text-[12px] text-[#85858b] mt-1 mb-5">
+              <p className="text-[12px] text-[#737373] mt-1 mb-5">
                 Supports PDF, DOCX, DOC, and TXT up to 10 MB per file
               </p>
 
@@ -250,28 +250,28 @@ export default function UploadPage() {
             {files.length > 0 && (
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-[13px]">
-                  <span className="text-[#ededed] font-medium font-mono tabular-nums">
+                  <span className="text-[#171717] font-medium font-mono tabular-nums">
                     {files.length} queued
                   </span>
                   <button
                     type="button"
                     onClick={() => setFiles([])}
-                    className="text-[#e5484d] hover:underline cursor-pointer text-[12px]"
+                    className="text-[#dc2626] hover:underline cursor-pointer text-[12px]"
                   >
                     Clear list
                   </button>
                 </div>
 
-                <div className="max-h-48 overflow-y-auto divide-y divide-[rgba(237,237,237,0.06)] rounded-lg border border-[rgba(237,237,237,0.08)] bg-[#141415]">
+                <div className="max-h-48 overflow-y-auto divide-y divide-[rgba(23,23,23,0.06)] rounded-lg border border-[rgba(23,23,23,0.1)] bg-[#fafafa]">
                   {files.map((file, idx) => (
                     <div
                       key={idx}
                       className="flex items-center justify-between px-3 py-2.5 text-[13px]"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <FileText className="w-4 h-4 text-[#85858b] shrink-0" strokeWidth={1.5} />
-                        <span className="truncate text-[#ededed]">{file.name}</span>
-                        <span className="text-[12px] text-[#85858b] font-mono tabular-nums shrink-0">
+                        <FileText className="w-4 h-4 text-[#737373] shrink-0" strokeWidth={1.5} />
+                        <span className="truncate text-[#171717]">{file.name}</span>
+                        <span className="text-[12px] text-[#737373] font-mono tabular-nums shrink-0">
                           {(file.size / 1024).toFixed(1)} KB
                         </span>
                       </div>
@@ -279,7 +279,7 @@ export default function UploadPage() {
                         type="button"
                         onClick={() => removeFile(idx)}
                         aria-label={`Remove ${file.name}`}
-                        className="text-[#85858b] hover:text-[#e5484d] p-1 cursor-pointer"
+                        className="text-[#737373] hover:text-[#dc2626] p-1 cursor-pointer"
                       >
                         <X className="w-4 h-4" strokeWidth={1.5} />
                       </button>
@@ -309,27 +309,27 @@ export default function UploadPage() {
           </div>
 
           {/* Specifications Card */}
-          <div className="p-6 rounded-xl bg-[#19191b] border border-[rgba(237,237,237,0.08)] space-y-5 h-fit">
-            <h2 className="text-[16px] font-medium text-[#ededed]">Extraction schema</h2>
+          <div className="p-6 rounded-xl bg-white border border-[rgba(23,23,23,0.08)] shadow-[0_1px_2px_rgba(0,0,0,0.04)] space-y-5 h-fit">
+            <h2 className="text-[16px] font-medium text-[#171717]">Extraction schema</h2>
 
-            <div className="space-y-3 text-[13px] text-[#a1a1a6]">
-              <div className="p-3.5 rounded-lg bg-[#141415] border border-[rgba(237,237,237,0.06)] space-y-1">
-                <p className="font-medium text-[#ededed]">7-column Excel output</p>
-                <p className="text-[12px] text-[#85858b] leading-relaxed">
+            <div className="space-y-3 text-[13px] text-[#525252]">
+              <div className="p-3.5 rounded-lg bg-[#fafafa] border border-[rgba(23,23,23,0.06)] space-y-1">
+                <p className="font-medium text-[#171717]">7-column Excel output</p>
+                <p className="text-[12px] text-[#737373] leading-relaxed">
                   S.No, Candidate Name, Email ID, Phone Number, Location, Technology/Title, and Skills.
                 </p>
               </div>
 
-              <div className="p-3.5 rounded-lg bg-[#141415] border border-[rgba(237,237,237,0.06)] space-y-1">
-                <p className="font-medium text-[#ededed]">Upload limits</p>
-                <p className="text-[12px] text-[#85858b] leading-relaxed font-mono tabular-nums">
+              <div className="p-3.5 rounded-lg bg-[#fafafa] border border-[rgba(23,23,23,0.06)] space-y-1">
+                <p className="font-medium text-[#171717]">Upload limits</p>
+                <p className="text-[12px] text-[#737373] leading-relaxed font-mono tabular-nums">
                   Up to 1,000 files per batch · Max 10 MB per file
                 </p>
               </div>
 
-              <div className="p-3.5 rounded-lg bg-[#141415] border border-[rgba(237,237,237,0.06)] space-y-1">
-                <p className="font-medium text-[#ededed]">Supported file types</p>
-                <p className="text-[12px] text-[#85858b] font-mono">.pdf, .docx, .doc, .txt</p>
+              <div className="p-3.5 rounded-lg bg-[#fafafa] border border-[rgba(23,23,23,0.06)] space-y-1">
+                <p className="font-medium text-[#171717]">Supported file types</p>
+                <p className="text-[12px] text-[#737373] font-mono">.pdf, .docx, .doc, .txt</p>
               </div>
             </div>
           </div>
@@ -337,24 +337,24 @@ export default function UploadPage() {
 
         {/* Progress Modal */}
         {uploading && (
-          <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-            <div className="bg-[#19191b] border border-[rgba(237,237,237,0.12)] rounded-2xl p-6 max-w-md w-full space-y-4">
+          <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] flex items-center justify-center p-4">
+            <div className="bg-white border border-[rgba(23,23,23,0.12)] shadow-[0_16px_48px_rgba(0,0,0,0.12)] rounded-2xl p-6 max-w-md w-full space-y-4">
               <div className="flex items-center gap-3">
-                <RotateCw className="w-5 h-5 text-[#3b82f6] animate-spin shrink-0" strokeWidth={1.5} />
+                <RotateCw className="w-5 h-5 text-[#2563eb] animate-spin shrink-0" strokeWidth={1.5} />
                 <div>
-                  <h3 className="text-[16px] font-medium text-[#ededed]">Processing batch</h3>
-                  <p className="text-[13px] text-[#a1a1a6]">{statusMessage}</p>
+                  <h3 className="text-[16px] font-medium text-[#171717]">Processing batch</h3>
+                  <p className="text-[13px] text-[#525252]">{statusMessage}</p>
                 </div>
               </div>
 
-              <div className="w-full bg-[#232325] h-2 rounded-full overflow-hidden">
+              <div className="w-full bg-[#f4f4f5] h-2 rounded-full overflow-hidden">
                 <div
-                  className="bg-[#3b82f6] h-full transition-[width] duration-300 rounded-full"
+                  className="bg-[#2563eb] h-full transition-[width] duration-300 rounded-full"
                   style={{ width: `${progress}%` }}
                 />
               </div>
 
-              <p className="text-[12px] font-mono tabular-nums text-[#85858b] text-right">
+              <p className="text-[12px] font-mono tabular-nums text-[#737373] text-right">
                 {progress}%
               </p>
             </div>
@@ -363,14 +363,14 @@ export default function UploadPage() {
 
         {/* Completion Modal */}
         {showSuccessModal && (
-          <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-            <div className="bg-[#19191b] border border-[rgba(237,237,237,0.12)] rounded-2xl p-6 max-w-md w-full space-y-5">
+          <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] flex items-center justify-center p-4">
+            <div className="bg-white border border-[rgba(23,23,23,0.12)] shadow-[0_16px_48px_rgba(0,0,0,0.12)] rounded-2xl p-6 max-w-md w-full space-y-5">
               <div className="flex items-start gap-3">
-                <CheckCircle2 className="w-5 h-5 text-[#4cc38a] shrink-0 mt-0.5" strokeWidth={1.5} />
+                <CheckCircle2 className="w-5 h-5 text-[#16a34a] shrink-0 mt-0.5" strokeWidth={1.5} />
                 <div>
-                  <h3 className="text-[16px] font-medium text-[#ededed]">Batch completed</h3>
-                  <p className="text-[13px] text-[#a1a1a6] mt-1">
-                    Parsed <span className="font-mono tabular-nums text-[#ededed]">{processedCount}</span> candidate profiles into <span className="text-[#ededed] font-medium">{reportName}</span>.
+                  <h3 className="text-[16px] font-medium text-[#171717]">Batch completed</h3>
+                  <p className="text-[13px] text-[#525252] mt-1">
+                    Parsed <span className="font-mono tabular-nums text-[#171717]">{processedCount}</span> candidate profiles into <span className="text-[#171717] font-medium">{reportName}</span>.
                   </p>
                 </div>
               </div>

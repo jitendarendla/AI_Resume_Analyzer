@@ -59,26 +59,23 @@ export default function ChangePasswordPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#141415] text-[#ededed] pb-24" suppressHydrationWarning>
+    <div className="min-h-screen bg-[#fafafa] text-[#171717] pb-24" suppressHydrationWarning>
       <Navbar />
 
       <main className="pt-24 max-w-lg mx-auto px-6 space-y-6">
-        <div className="flex items-center justify-between border-b border-[rgba(237,237,237,0.08)] pb-4">
+        <div className="flex items-center justify-between border-b border-[rgba(23,23,23,0.08)] pb-4">
           <div>
-            <h1 className="text-[28px] font-medium text-[#ededed]">Change password</h1>
-            <p className="text-[13px] text-[#85858b] mt-1">{user?.email || 'Recruiter account'}</p>
+            <h1 className="text-[28px] font-medium text-[#171717]">Change password</h1>
+            <p className="text-[13px] text-[#737373] mt-1">{user?.email || 'Recruiter account'}</p>
           </div>
-          <Link
-            href="/dashboard"
-            className="btn-secondary h-9 px-3 text-[13px]"
-          >
-            <ArrowLeft className="w-4 h-4 text-[#85858b]" strokeWidth={1.5} />
+          <Link href="/dashboard" className="btn-secondary h-9 px-3 text-[13px]">
+            <ArrowLeft className="w-4 h-4 text-[#737373]" strokeWidth={1.5} />
             <span>Back</span>
           </Link>
         </div>
 
         {error && (
-          <div className="p-3 rounded-lg bg-[#e5484d]/10 border border-[#e5484d]/25 text-[#e5484d] text-[13px] flex items-center gap-2.5">
+          <div className="p-3 rounded-lg bg-[#fef2f2] border border-[#fecaca] text-[#dc2626] text-[13px] flex items-center gap-2.5">
             <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
             <span>{error}</span>
           </div>
@@ -87,12 +84,12 @@ export default function ChangePasswordPage() {
         {!isSuccess ? (
           <form
             onSubmit={handleChangePassword}
-            className="bg-[#19191b] border border-[rgba(237,237,237,0.08)] rounded-xl p-6 space-y-4"
+            className="bg-white border border-[rgba(23,23,23,0.08)] shadow-[0_1px_2px_rgba(0,0,0,0.04)] rounded-xl p-6 space-y-4"
           >
             <div className="space-y-1.5">
-              <label htmlFor="current-pw" className="block text-[13px] text-[#a1a1a6]">Current password</label>
+              <label htmlFor="current-pw" className="block text-[13px] text-[#525252]">Current password</label>
               <div className="relative">
-                <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#85858b]" strokeWidth={1.5} />
+                <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#737373]" strokeWidth={1.5} />
                 <input
                   id="current-pw"
                   type="password"
@@ -100,15 +97,15 @@ export default function ChangePasswordPage() {
                   placeholder="Enter current password"
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
-                  className="w-full h-10 bg-[#141415] border border-[rgba(237,237,237,0.1)] text-[#ededed] text-[14px] rounded-lg pl-9 pr-3 focus:outline-none focus:border-[#3b82f6] placeholder-[#85858b]"
+                  className="w-full h-10 bg-white border border-[rgba(23,23,23,0.14)] text-[#171717] text-[14px] rounded-lg pl-9 pr-3 focus:outline-none focus:border-[#2563eb] placeholder-[#737373]"
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="new-pw" className="block text-[13px] text-[#a1a1a6]">New password</label>
+              <label htmlFor="new-pw" className="block text-[13px] text-[#525252]">New password</label>
               <div className="relative">
-                <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#85858b]" strokeWidth={1.5} />
+                <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#737373]" strokeWidth={1.5} />
                 <input
                   id="new-pw"
                   type="password"
@@ -116,15 +113,15 @@ export default function ChangePasswordPage() {
                   placeholder="At least 6 characters"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  className="w-full h-10 bg-[#141415] border border-[rgba(237,237,237,0.1)] text-[#ededed] text-[14px] rounded-lg pl-9 pr-3 focus:outline-none focus:border-[#3b82f6] placeholder-[#85858b]"
+                  className="w-full h-10 bg-white border border-[rgba(23,23,23,0.14)] text-[#171717] text-[14px] rounded-lg pl-9 pr-3 focus:outline-none focus:border-[#2563eb] placeholder-[#737373]"
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="confirm-pw" className="block text-[13px] text-[#a1a1a6]">Confirm new password</label>
+              <label htmlFor="confirm-pw" className="block text-[13px] text-[#525252]">Confirm new password</label>
               <div className="relative">
-                <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#85858b]" strokeWidth={1.5} />
+                <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#737373]" strokeWidth={1.5} />
                 <input
                   id="confirm-pw"
                   type="password"
@@ -132,7 +129,7 @@ export default function ChangePasswordPage() {
                   placeholder="Repeat new password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="w-full h-10 bg-[#141415] border border-[rgba(237,237,237,0.1)] text-[#ededed] text-[14px] rounded-lg pl-9 pr-3 focus:outline-none focus:border-[#3b82f6] placeholder-[#85858b]"
+                  className="w-full h-10 bg-white border border-[rgba(23,23,23,0.14)] text-[#171717] text-[14px] rounded-lg pl-9 pr-3 focus:outline-none focus:border-[#2563eb] placeholder-[#737373]"
                 />
               </div>
             </div>
@@ -146,12 +143,12 @@ export default function ChangePasswordPage() {
             </button>
           </form>
         ) : (
-          <div className="bg-[#19191b] border border-[rgba(237,237,237,0.08)] rounded-xl p-6 space-y-4">
-            <div className="flex items-center gap-2.5 text-[#4cc38a]">
+          <div className="bg-white border border-[rgba(23,23,23,0.08)] shadow-[0_1px_2px_rgba(0,0,0,0.04)] rounded-xl p-6 space-y-4">
+            <div className="flex items-center gap-2.5 text-[#16a34a]">
               <CheckCircle2 className="w-5 h-5" strokeWidth={1.5} />
-              <h2 className="text-[16px] font-medium text-[#ededed]">Password updated</h2>
+              <h2 className="text-[16px] font-medium text-[#171717]">Password updated</h2>
             </div>
-            <p className="text-[13px] text-[#a1a1a6]">{message}</p>
+            <p className="text-[13px] text-[#525252]">{message}</p>
             <Link href="/dashboard" className="sleek-btn-primary h-10 px-4 text-[14px]">
               Return to dashboard
             </Link>

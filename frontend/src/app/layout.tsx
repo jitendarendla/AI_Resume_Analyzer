@@ -18,7 +18,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body
-        className="font-sans antialiased bg-[#141415] text-[#ededed] selection:bg-[#3b82f6] selection:text-white"
+        className="font-sans antialiased bg-[#fafafa] text-[#171717] selection:bg-[#2563eb] selection:text-white"
         suppressHydrationWarning
       >
         <AuthProvider>

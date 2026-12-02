@@ -90,29 +90,28 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#141415] text-[#ededed] flex items-center justify-center p-6">
+    <div className="min-h-screen bg-[#fafafa] text-[#171717] flex items-center justify-center p-6">
       <div className="w-full max-w-md space-y-6">
         <div className="flex items-center justify-between">
-          <Link href="/" className="text-[14px] font-medium text-[#ededed] hover:opacity-80 transition-opacity">
+          <Link href="/" className="text-[14px] font-medium text-[#171717] hover:opacity-80 transition-opacity">
             AI Resume Analyzer
           </Link>
-          <Link href="/login" className="text-[13px] text-[#a1a1a6] hover:text-[#ededed] flex items-center gap-1.5">
+          <Link href="/login" className="text-[13px] text-[#525252] hover:text-[#171717] flex items-center gap-1.5">
             <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
             <span>Sign in</span>
           </Link>
         </div>
 
-        <div className="p-6 sm:p-8 rounded-xl bg-[#19191b] border border-[rgba(237,237,237,0.08)] space-y-6">
+        <div className="p-6 sm:p-8 rounded-xl bg-white border border-[rgba(23,23,23,0.1)] shadow-[0_1px_2px_rgba(0,0,0,0.05)] space-y-6">
           <div className="space-y-1">
-            <h1 className="text-[24px] font-medium text-[#ededed]">Reset password</h1>
-            <p className="text-[13px] text-[#a1a1a6]">
+            <h1 className="text-[24px] font-medium text-[#171717]">Reset password</h1>
+            <p className="text-[13px] text-[#525252]">
               {step === 'send_otp' && 'Enter your registered email to receive a 6-digit verification code'}
               {step === 'verify_otp' && `Enter the 6-digit code sent to ${email}`}
               {step === 'new_password' && 'Choose a new password for your recruiter account'}
             </p>
           </div>
 
-          {/* Step Indicator */}
           <div className="grid grid-cols-3 gap-2 text-[12px]">
             {[
               { id: 'send_otp', label: '01 Email' },
@@ -127,10 +126,10 @@ export default function ForgotPasswordPage() {
                   key={item.id}
                   className={`px-3 py-2 rounded-lg border font-mono text-center ${
                     isCurrent
-                      ? 'bg-[#232325] border-[#3b82f6] text-[#ededed]'
+                      ? 'bg-[#f4f4f5] border-[#2563eb] text-[#171717] font-medium'
                       : isDone
-                      ? 'bg-[#141415] border-[rgba(237,237,237,0.1)] text-[#4cc38a]'
-                      : 'bg-[#141415] border-[rgba(237,237,237,0.06)] text-[#85858b]'
+                      ? 'bg-[#f0fdf4] border-[#bbf7d0] text-[#16a34a]'
+                      : 'bg-[#fafafa] border-[rgba(23,23,23,0.08)] text-[#737373]'
                   }`}
                 >
                   {item.label}
@@ -140,14 +139,14 @@ export default function ForgotPasswordPage() {
           </div>
 
           {message && (
-            <div className="p-3 rounded-lg bg-[#4cc38a]/10 border border-[#4cc38a]/25 text-[#4cc38a] text-[13px] flex items-start gap-2.5">
+            <div className="p-3 rounded-lg bg-[#f0fdf4] border border-[#bbf7d0] text-[#16a34a] text-[13px] flex items-start gap-2.5">
               <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={1.5} />
               <span>{message}</span>
             </div>
           )}
 
           {error && (
-            <div className="p-3 rounded-lg bg-[#e5484d]/10 border border-[#e5484d]/25 text-[#e5484d] text-[13px] flex items-start gap-2.5">
+            <div className="p-3 rounded-lg bg-[#fef2f2] border border-[#fecaca] text-[#dc2626] text-[13px] flex items-start gap-2.5">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={1.5} />
               <span>{error}</span>
             </div>
@@ -156,9 +155,9 @@ export default function ForgotPasswordPage() {
           {step === 'send_otp' && (
             <form onSubmit={handleSendOTP} className="space-y-4">
               <div className="space-y-1.5">
-                <label htmlFor="reset-email" className="block text-[13px] text-[#a1a1a6]">Email address</label>
+                <label htmlFor="reset-email" className="block text-[13px] text-[#525252]">Email address</label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#85858b]" strokeWidth={1.5} />
+                  <Mail className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#737373]" strokeWidth={1.5} />
                   <input
                     id="reset-email"
                     type="email"
@@ -166,7 +165,7 @@ export default function ForgotPasswordPage() {
                     placeholder="name@company.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full h-10 bg-[#141415] border border-[rgba(237,237,237,0.1)] text-[#ededed] text-[14px] rounded-lg pl-9 pr-3 focus:outline-none focus:border-[#3b82f6] placeholder-[#85858b]"
+                    className="w-full h-10 bg-white border border-[rgba(23,23,23,0.14)] text-[#171717] text-[14px] rounded-lg pl-9 pr-3 focus:outline-none focus:border-[#2563eb] placeholder-[#737373]"
                   />
                 </div>
               </div>
@@ -184,9 +183,9 @@ export default function ForgotPasswordPage() {
           {step === 'verify_otp' && (
             <form onSubmit={handleVerifyOTP} className="space-y-4">
               <div className="space-y-1.5">
-                <label htmlFor="otp-code" className="block text-[13px] text-[#a1a1a6]">6-digit OTP code</label>
+                <label htmlFor="otp-code" className="block text-[13px] text-[#525252]">6-digit OTP code</label>
                 <div className="relative">
-                  <ShieldCheck className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#85858b]" strokeWidth={1.5} />
+                  <ShieldCheck className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#737373]" strokeWidth={1.5} />
                   <input
                     id="otp-code"
                     type="text"
@@ -195,7 +194,7 @@ export default function ForgotPasswordPage() {
                     placeholder="123456"
                     value={otpCode}
                     onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
-                    className="w-full h-10 bg-[#141415] border border-[rgba(237,237,237,0.1)] text-[#ededed] text-[15px] font-mono tabular-nums tracking-[0.25em] text-center rounded-lg focus:outline-none focus:border-[#3b82f6]"
+                    className="w-full h-10 bg-white border border-[rgba(23,23,23,0.14)] text-[#171717] text-[15px] font-mono tabular-nums tracking-[0.25em] text-center rounded-lg focus:outline-none focus:border-[#2563eb]"
                   />
                 </div>
               </div>
@@ -211,7 +210,7 @@ export default function ForgotPasswordPage() {
               <button
                 type="button"
                 onClick={() => setStep('send_otp')}
-                className="w-full text-center text-[13px] text-[#a1a1a6] hover:text-[#ededed] cursor-pointer"
+                className="w-full text-center text-[13px] text-[#525252] hover:text-[#171717] cursor-pointer"
               >
                 Use a different email
               </button>
@@ -221,21 +220,21 @@ export default function ForgotPasswordPage() {
           {step === 'new_password' && (
             <form onSubmit={handleResetPassword} className="space-y-4">
               <div className="space-y-1.5">
-                <label htmlFor="new-pass" className="block text-[13px] text-[#a1a1a6]">New password</label>
+                <label htmlFor="new-pass" className="block text-[13px] text-[#525252]">New password</label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#85858b]" strokeWidth={1.5} />
+                  <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#737373]" strokeWidth={1.5} />
                   <input
                     id="new-pass"
                     type={showNewPass ? 'text' : 'password'}
                     required
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    className="w-full h-10 bg-[#141415] border border-[rgba(237,237,237,0.1)] text-[#ededed] text-[14px] rounded-lg pl-9 pr-10 focus:outline-none focus:border-[#3b82f6]"
+                    className="w-full h-10 bg-white border border-[rgba(23,23,23,0.14)] text-[#171717] text-[14px] rounded-lg pl-9 pr-10 focus:outline-none focus:border-[#2563eb]"
                   />
                   <button
                     type="button"
                     onClick={() => setShowNewPass(!showNewPass)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#85858b] hover:text-[#ededed]"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#737373] hover:text-[#171717]"
                   >
                     {showNewPass ? <EyeOff className="w-4 h-4" strokeWidth={1.5} /> : <Eye className="w-4 h-4" strokeWidth={1.5} />}
                   </button>
@@ -243,21 +242,21 @@ export default function ForgotPasswordPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="confirm-pass" className="block text-[13px] text-[#a1a1a6]">Confirm password</label>
+                <label htmlFor="confirm-pass" className="block text-[13px] text-[#525252]">Confirm password</label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#85858b]" strokeWidth={1.5} />
+                  <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#737373]" strokeWidth={1.5} />
                   <input
                     id="confirm-pass"
                     type={showConfirmPass ? 'text' : 'password'}
                     required
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="w-full h-10 bg-[#141415] border border-[rgba(237,237,237,0.1)] text-[#ededed] text-[14px] rounded-lg pl-9 pr-10 focus:outline-none focus:border-[#3b82f6]"
+                    className="w-full h-10 bg-white border border-[rgba(23,23,23,0.14)] text-[#171717] text-[14px] rounded-lg pl-9 pr-10 focus:outline-none focus:border-[#2563eb]"
                   />
                   <button
                     type="button"
                     onClick={() => setShowConfirmPass(!showConfirmPass)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#85858b] hover:text-[#ededed]"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#737373] hover:text-[#171717]"
                   >
                     {showConfirmPass ? <EyeOff className="w-4 h-4" strokeWidth={1.5} /> : <Eye className="w-4 h-4" strokeWidth={1.5} />}
                   </button>
