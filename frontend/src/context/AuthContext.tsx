@@ -141,6 +141,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   const logoutUser = () => {
+    const activeToken = localStorage.getItem('token');
+    if (activeToken) {
+      api.post('/api/auth/logout').catch(() => {});
+    }
     localStorage.removeItem('token');
     localStorage.removeItem('recruiter');
     setUser(null);

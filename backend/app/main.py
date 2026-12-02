@@ -1,12 +1,15 @@
+import json
+import fnmatch
+import time
 from fastapi import FastAPI, Request, Response, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi import Limiter
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
 
 from app.core.config import settings
-from app.core.database import engine, Base
+from app.core.database import engine, Base, SessionLocal
+from app.models.models import SystemSetting
 
 from app.routers import auth, upload, analysis, reports, admin
 
@@ -18,122 +21,123 @@ except Exception as e:
 
 limiter = Limiter(key_func=get_remote_address)
 
+is_prod = settings.ENVIRONMENT == "production"
+show_docs = (not is_prod) or settings.ENABLE_DOCS
+
 app = FastAPI(
     title=settings.PROJECT_NAME,
     version=settings.VERSION,
     description="Enterprise-Grade AI Resume Analyzer API for Recruiters & HR teams.",
-    docs_url="/docs",
-    redoc_url="/redoc"
+    docs_url="/docs" if show_docs else None,
+    redoc_url="/redoc" if show_docs else None,
+    openapi_url="/openapi.json" if show_docs else None,
 )
 
 app.state.limiter = limiter
 
-# Custom Rate Limit Handler with CORS
+_cors_cache = {"origins": settings.CORS_ORIGINS, "expires": 0.0}
+
+def get_active_cors_origins() -> list[str]:
+    now = time.time()
+    if now < _cors_cache["expires"]:
+        return _cors_cache["origins"]
+    origins = list(settings.CORS_ORIGINS)
+    db = SessionLocal()
+    try:
+        row = db.query(SystemSetting).filter(SystemSetting.key == "cors_origins").first()
+        if row and row.value:
+            parsed = json.loads(row.value)
+            if isinstance(parsed, list) and parsed:
+                origins = [str(o).strip().rstrip("/") for o in parsed if str(o).strip()]
+                settings.CORS_ORIGINS = origins
+    except Exception:
+        pass
+    finally:
+        db.close()
+    _cors_cache["origins"] = origins
+    _cors_cache["expires"] = now + 5.0
+    return origins
+
+def is_origin_allowed(origin: str) -> bool:
+    if not origin:
+        return False
+    clean_origin = origin.strip().rstrip("/")
+    allowed = get_active_cors_origins()
+    if "*" in allowed:
+        return True
+    for pattern in allowed:
+        clean_pattern = pattern.strip().rstrip("/")
+        if clean_origin == clean_pattern:
+            return True
+        if "*" in clean_pattern and fnmatch.fnmatch(clean_origin, clean_pattern):
+            return True
+    return False
+
+def apply_cors_and_security_headers(response: Response, origin: str | None) -> Response:
+    if origin and is_origin_allowed(origin):
+        response.headers["Access-Control-Allow-Origin"] = origin
+        response.headers["Access-Control-Allow-Credentials"] = "true"
+        response.headers["Vary"] = "Origin"
+    response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS, PATCH, HEAD"
+    response.headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type, Accept, X-Requested-With, bypass-tunnel-reminder"
+    response.headers["Access-Control-Expose-Headers"] = "Content-Disposition, Content-Length, X-Total-Count"
+
+    # Security Headers
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-XSS-Protection"] = "1; mode=block"
+    response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    response.headers["Cross-Origin-Resource-Policy"] = "cross-origin"
+    response.headers["Cross-Origin-Opener-Policy"] = "same-origin-allow-popups"
+    return response
+
 @app.exception_handler(RateLimitExceeded)
 async def custom_rate_limit_handler(request: Request, exc: RateLimitExceeded):
-    origin = request.headers.get("origin", "*")
-    return JSONResponse(
+    origin = request.headers.get("origin")
+    resp = JSONResponse(
         status_code=429,
-        content={"detail": "Rate limit exceeded. Please wait a minute before retrying."},
-        headers={
-            "Access-Control-Allow-Origin": origin if origin else "*",
-            "Access-Control-Allow-Credentials": "true",
-            "Access-Control-Allow-Methods": "*",
-            "Access-Control-Allow-Headers": "*",
-            "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
-        }
+        content={"detail": "Rate limit exceeded. Please wait a minute before retrying."}
     )
+    return apply_cors_and_security_headers(resp, origin)
 
-# Custom HTTP Exception Handler with CORS
 @app.exception_handler(HTTPException)
 async def custom_http_exception_handler(request: Request, exc: HTTPException):
-    origin = request.headers.get("origin", "*")
-    return JSONResponse(
+    origin = request.headers.get("origin")
+    resp = JSONResponse(
         status_code=exc.status_code,
-        content={"detail": exc.detail},
-        headers={
-            "Access-Control-Allow-Origin": origin if origin else "*",
-            "Access-Control-Allow-Credentials": "true",
-            "Access-Control-Allow-Methods": "*",
-            "Access-Control-Allow-Headers": "*",
-            "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
-        }
+        content={"detail": exc.detail}
     )
+    return apply_cors_and_security_headers(resp, origin)
 
-# Custom General Exception Handler with CORS
 @app.exception_handler(Exception)
 async def custom_general_exception_handler(request: Request, exc: Exception):
-    origin = request.headers.get("origin", "*")
+    origin = request.headers.get("origin")
     print(f"[ERROR] Exception on {request.method} {request.url.path}: {exc}")
-    return JSONResponse(
-        status_code=500,
-        content={"detail": f"Server Error: {str(exc)}"},
-        headers={
-            "Access-Control-Allow-Origin": origin if origin else "*",
-            "Access-Control-Allow-Credentials": "true",
-            "Access-Control-Allow-Methods": "*",
-            "Access-Control-Allow-Headers": "*",
-            "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
-        }
-    )
+    detail = "An internal server error occurred." if is_prod else f"Server Error: {str(exc)}"
+    resp = JSONResponse(status_code=500, content={"detail": detail})
+    return apply_cors_and_security_headers(resp, origin)
 
-# Custom Bulletproof CORS & Security Middleware
 @app.middleware("http")
 async def cors_and_security_middleware(request: Request, call_next):
     origin = request.headers.get("origin")
-    
-    # Handle preflight OPTIONS requests immediately with 200 OK & full CORS headers
+
     if request.method == "OPTIONS":
+        if origin and not is_origin_allowed(origin):
+            return apply_cors_and_security_headers(Response(status_code=403), None)
         response = Response(status_code=200)
-        response.headers["Access-Control-Allow-Origin"] = origin if origin else "*"
-        response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS, PATCH, HEAD"
-        response.headers["Access-Control-Allow-Headers"] = "*"
-        response.headers["Access-Control-Allow-Credentials"] = "true"
         response.headers["Access-Control-Max-Age"] = "86400"
-        response.headers["Cross-Origin-Opener-Policy"] = "same-origin-allow-popups"
-        return response
+        return apply_cors_and_security_headers(response, origin)
 
     try:
         response = await call_next(request)
     except Exception as exc:
         print(f"[UNHANDLED ERROR] {request.method} {request.url.path}: {exc}")
-        origin_val = origin if origin else "*"
-        response = JSONResponse(
-            status_code=500,
-            content={"detail": f"Server Error: {str(exc)}"},
-            headers={
-                "Access-Control-Allow-Origin": origin_val,
-                "Access-Control-Allow-Credentials": "true",
-                "Access-Control-Allow-Methods": "*",
-                "Access-Control-Allow-Headers": "*",
-                "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
-            }
-        )
+        detail = "An internal server error occurred." if is_prod else f"Server Error: {str(exc)}"
+        response = JSONResponse(status_code=500, content={"detail": detail})
 
-    # Attach CORS headers to EVERY response (200, 400, 401, 404, 429, 500)
-    response.headers["Access-Control-Allow-Origin"] = origin if origin else "*"
-    response.headers["Access-Control-Allow-Credentials"] = "true"
-    response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS, PATCH, HEAD"
-    response.headers["Access-Control-Allow-Headers"] = "*"
-    response.headers["Access-Control-Expose-Headers"] = "Content-Disposition, Content-Length, X-Total-Count"
-
-    # Security & Popup Compatibility Headers
-    response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["X-XSS-Protection"] = "1; mode=block"
-    response.headers["Referrer-Policy"] = "no-referrer-when-downgrade"
-    response.headers["Cross-Origin-Resource-Policy"] = "cross-origin"
-    response.headers["Cross-Origin-Opener-Policy"] = "same-origin-allow-popups"
-
-    return response
-
-# Standard CORS Middleware fallback
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+    return apply_cors_and_security_headers(response, origin)
 
 # Register API Routers
 app.include_router(auth.router)
@@ -149,6 +153,7 @@ def root():
         "status": "healthy",
         "service": settings.PROJECT_NAME,
         "version": settings.VERSION,
+        "environment": settings.ENVIRONMENT,
         "message": "AI Resume Analyzer Backend API is operational."
     }
 

@@ -194,13 +194,21 @@ async def upload_resumes(
     rejected_files = []
 
     for file in files:
-        clean_filename = os.path.basename(file.filename)
+        raw_name = getattr(file, "filename", None) or "resume"
+        clean_filename = os.path.basename(raw_name)
         is_safe, msg = validate_and_scan_file(file)
         if not is_safe:
             rejected_files.append({"filename": clean_filename, "reason": msg})
             continue
 
-        save_path = os.path.join(session_upload_dir, clean_filename)
+        import re as _re
+        safe_filename = _re.sub(r"[^a-zA-Z0-9._-]+", "_", clean_filename).strip("._") or "resume_file"
+        session_root = os.path.abspath(session_upload_dir)
+        save_path = os.path.abspath(os.path.join(session_root, safe_filename))
+        if not save_path.startswith(session_root + os.sep):
+            rejected_files.append({"filename": clean_filename, "reason": "Invalid file path."})
+            continue
+
         os.makedirs(os.path.dirname(save_path), exist_ok=True)
 
         with open(save_path, "wb") as buffer:
@@ -247,15 +255,11 @@ async def upload_resumes(
 
 @router.get("/status/{session_id}")
 def get_upload_status(session_id: str, recruiter: Recruiter = Depends(get_current_recruiter), db: Session = Depends(get_db)):
-    session_obj = db.query(UploadSession).filter(
-        UploadSession.id == session_id,
-        UploadSession.recruiter_id == recruiter.id
-    ).first()
+    query = db.query(UploadSession).filter(UploadSession.id == session_id)
+    if not recruiter.is_admin:
+        query = query.filter(UploadSession.recruiter_id == recruiter.id)
 
-    if not session_obj:
-        # Fallback query by session_id alone if recruiter record was updated
-        session_obj = db.query(UploadSession).filter(UploadSession.id == session_id).first()
-
+    session_obj = query.first()
     if not session_obj:
         raise HTTPException(status_code=404, detail="Upload session not found.")
 

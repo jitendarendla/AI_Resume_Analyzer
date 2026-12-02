@@ -1,4 +1,5 @@
 import os
+import re
 from datetime import datetime
 import pandas as pd
 import openpyxl
@@ -13,8 +14,12 @@ from app.services.parser_service import (
 )
 
 def generate_excel_report(report_name: str, candidate_data: list[dict]) -> str:
-    filename = f"{report_name.replace(' ', '_')}_{int(datetime.now().timestamp())}.xlsx"
-    filepath = os.path.join(settings.REPORTS_DIR, filename)
+    safe_base = re.sub(r"[^a-zA-Z0-9._-]+", "_", (report_name or "Resume_Report")).strip("._") or "Resume_Report"
+    filename = f"{safe_base}_{int(datetime.now().timestamp())}.xlsx"
+    reports_root = os.path.abspath(settings.REPORTS_DIR)
+    filepath = os.path.abspath(os.path.join(reports_root, filename))
+    if not filepath.startswith(reports_root + os.sep):
+        raise ValueError("Invalid report output path.")
 
     rows = []
     for idx, item in enumerate(candidate_data, start=1):

@@ -27,8 +27,8 @@ export default function RegisterPage() {
       return;
     }
 
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters long.');
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters and include uppercase, lowercase, number, and symbol.');
       return;
     }
 

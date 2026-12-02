@@ -1,11 +1,32 @@
 import os
+import json
 from pydantic_settings import BaseSettings
+
+def _parse_cors_origins() -> list[str]:
+    raw = os.getenv("CORS_ORIGINS", "").strip()
+    if raw:
+        try:
+            parsed = json.loads(raw)
+            if isinstance(parsed, list):
+                return [str(o).strip().rstrip("/") for o in parsed if str(o).strip()]
+        except Exception:
+            return [o.strip().rstrip("/") for o in raw.split(",") if o.strip()]
+    return [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+        "https://*.vercel.app",
+        "https://*.onrender.com",
+    ]
 
 class Settings(BaseSettings):
     PROJECT_NAME: str = "AI Resume Analyzer"
     VERSION: str = "1.0.0"
     API_V1_STR: str = "/api/v1"
-    
+    ENVIRONMENT: str = os.getenv("ENVIRONMENT", "development").lower()
+    ENABLE_DOCS: bool = os.getenv("ENABLE_DOCS", "false").lower() == "true"
+
     # Firebase Realtime Database Regional URL
     FIREBASE_DATABASE_URL: str = os.getenv(
         "FIREBASE_DATABASE_URL",
@@ -13,14 +34,17 @@ class Settings(BaseSettings):
     )
 
     # Database Settings
-    POSTGRES_USER: str = "postgres"
-    POSTGRES_PASSWORD: str = "Sonu@801"
-    POSTGRES_SERVER: str = "localhost"
-    POSTGRES_PORT: str = "5432"
-    POSTGRES_DB: str = "resume_analyzer_db"
-    
+    POSTGRES_USER: str = os.getenv("POSTGRES_USER", "postgres")
+    POSTGRES_PASSWORD: str = os.getenv("POSTGRES_PASSWORD", "Sonu@801")
+    POSTGRES_SERVER: str = os.getenv("POSTGRES_SERVER", "localhost")
+    POSTGRES_PORT: str = os.getenv("POSTGRES_PORT", "5432")
+    POSTGRES_DB: str = os.getenv("POSTGRES_DB", "resume_analyzer_db")
+
     # Security / JWT
-    SECRET_KEY: str = "9e8a71c42f0b4d21e8a93019d1e34a6b29f0e1d2c3b4a567890abcdef123456"
+    SECRET_KEY: str = os.getenv(
+        "SECRET_KEY",
+        "9e8a71c42f0b4d21e8a93019d1e34a6b29f0e1d2c3b4a567890abcdef123456"
+    )
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 # 24 hours
     REFRESH_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7 # 7 days
@@ -36,15 +60,8 @@ class Settings(BaseSettings):
     SMTP_PASSWORD: str = os.getenv("SMTP_PASSWORD", "")
 
     # CORS Security Origins
-    CORS_ORIGINS: list[str] = [
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-        "http://localhost:8000",
-        "http://127.0.0.1:8000",
-        "http://10.38.200.105:3000",
-        "http://192.168.56.1:3000"
-    ]
-    
+    CORS_ORIGINS: list[str] = _parse_cors_origins()
+
     # Upload limits
     MAX_FILE_SIZE_MB: int = 10
     MAX_RESUMES_PER_UPLOAD: int = 1000
@@ -52,7 +69,7 @@ class Settings(BaseSettings):
     UPLOAD_DIR: str = os.path.join(os.path.dirname(__file__), "..", "..", "uploads")
     QUARANTINE_DIR: str = os.path.join(os.path.dirname(__file__), "..", "..", "quarantine")
     REPORTS_DIR: str = os.path.join(os.path.dirname(__file__), "..", "..", "generated_reports")
-    
+
     # OpenAI optional
     OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
 
@@ -61,6 +78,9 @@ class Settings(BaseSettings):
         env_file = ".env"
 
 settings = Settings()
+
+if settings.ENVIRONMENT == "production" and settings.SECRET_KEY == "9e8a71c42f0b4d21e8a93019d1e34a6b29f0e1d2c3b4a567890abcdef123456":
+    print("[SECURITY WARNING] Default SECRET_KEY detected in production environment. Configure a unique SECRET_KEY env var.")
 
 os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
 os.makedirs(settings.QUARANTINE_DIR, exist_ok=True)

@@ -133,3 +133,18 @@ class OTP(Base):
     expires_at = Column(DateTime, nullable=False)
     is_used = Column(Boolean, default=False)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+
+class RevokedToken(Base):
+    __tablename__ = "revoked_tokens"
+
+    id = Column(String, primary_key=True, default=generate_uuid)
+    jti = Column(String(128), unique=True, nullable=False, index=True)
+    expires_at = Column(DateTime, nullable=True)
+    revoked_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+
+class SystemSetting(Base):
+    __tablename__ = "system_settings"
+
+    key = Column(String(100), primary_key=True)
+    value = Column(Text, nullable=False)
+    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
