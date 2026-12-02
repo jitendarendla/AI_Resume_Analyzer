@@ -138,7 +138,14 @@ export default function RootHomePage() {
 
       <footer className="border-t border-[rgba(23,23,23,0.08)] bg-white py-8">
         <div className="max-w-[1440px] mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-[13px] text-[#737373]">
-          <span>AI Resume Analyzer</span>
+          <div className="flex items-center gap-2.5 text-[#171717] font-medium">
+            <img
+              src="/logo.png"
+              alt="AI Resume Analyzer logo"
+              className="w-6 h-6 rounded-md object-cover shrink-0 border border-[rgba(23,23,23,0.1)]"
+            />
+            <span>AI Resume Analyzer</span>
+          </div>
           <div className="flex items-center gap-6">
             <Link href="/login" className="hover:text-[#171717] transition-colors duration-150">
               Sign in
