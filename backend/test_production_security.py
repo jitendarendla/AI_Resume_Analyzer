@@ -24,17 +24,26 @@ def run_production_security_suite():
     print("🔒 RUNNING FULL PRODUCTION SECURITY & AUDIT TEST SUITE")
     print("==========================================================\n")
 
-    # 1. SECURITY HEADERS TEST
+    # 1. SECURITY HEADERS & CORS ALLOWLIST TEST
     print(">>> 1. AUDITING HTTP SECURITY & ANTI-XSS HEADERS...")
-    resp = client.get("/")
+    resp = client.get("/", headers={"Origin": "http://localhost:3000"})
     assert resp.status_code == 200
     headers = resp.headers
-    print(f"  [✓] X-Frame-Options: {headers.get('x-frame-options')} (Protection: DENY)")
-    print(f"  [✓] X-Content-Type-Options: {headers.get('x-content-type-options')} (Protection: nosniff)")
+    print(f"  [✓] X-Frame-Options: {headers.get('x-frame-options')} (Expect: DENY)")
+    assert headers.get("x-frame-options") == "DENY"
+    print(f"  [✓] X-Content-Type-Options: {headers.get('x-content-type-options')} (Expect: nosniff)")
+    assert headers.get("x-content-type-options") == "nosniff"
+    print(f"  [✓] Strict-Transport-Security: {headers.get('strict-transport-security')}")
+    assert "max-age=" in (headers.get("strict-transport-security") or "")
     print(f"  [✓] X-XSS-Protection: {headers.get('x-xss-protection')}")
-    print(f"  [✓] CORS Header: Access-Control-Allow-Origin = {headers.get('access-control-allow-origin', '*')}")
+    print(f"  [✓] Allowed CORS Origin Header: {headers.get('access-control-allow-origin')}")
+    assert headers.get("access-control-allow-origin") == "http://localhost:3000"
 
-    # 2. UNAUTHENTICATED ENDPOINTS TEST
+    evil_resp = client.get("/", headers={"Origin": "https://evil-attacker.example.com"})
+    assert evil_resp.headers.get("access-control-allow-origin") is None
+    print("  [✓] Untrusted CORS Origin Rejected (no Allow-Origin header reflected).")
+
+    # 2. UNAUTHENTICATED & FORGED TOKEN ENDPOINTS TEST
     print("\n>>> 2. AUDITING PROTECTED ROUTE AUTHENTICATION...")
     protected_urls = [
         "/api/analysis/candidates",
@@ -46,6 +55,15 @@ def run_production_security_suite():
         r = client.get(url)
         print(f"  [✓] GET {url} -> Status Code: {r.status_code} (Expect 401 Unauthorized)")
         assert r.status_code == 401
+
+    spoof_r = client.get("/api/auth/me", headers={"Authorization": "Bearer testrecruiter@example.com"})
+    assert spoof_r.status_code == 401
+    print("  [✓] Spoofed raw email Bearer token rejected with 401.")
+
+    otp_r = client.post("/api/auth/send-otp", json={"email": "nobody@example.com"})
+    assert otp_r.status_code == 200
+    assert "otp" not in otp_r.json()
+    print("  [✓] OTP endpoint does not leak OTP or enumerate users.")
 
     # 3. PASSWORD HASHING & JWT SECURITY
     print("\n>>> 3. AUDITING BCRYPT PASSWORD HASHING & JWT SIGNATURES...")

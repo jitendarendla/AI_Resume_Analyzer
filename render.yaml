@@ -9,19 +9,23 @@ services:
     plan: free
     rootDir: backend
     buildCommand: pip install -r requirements.txt
-    startCommand: sh -c "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-10000}"
+    startCommand: sh -c "gunicorn -c gunicorn.conf.py app.main:app"
     healthCheckPath: /health
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.8
+      - key: ENVIRONMENT
+        value: production
       - key: RESEND_API_KEY
         sync: false
       - key: RESEND_FROM_EMAIL
-        value: AI Resume Analyzer <onboarding@resend.dev>
+        value: AI Resume Analyzer <onboarding@airesumeanalyzer.com>
       - key: SECRET_KEY
         generateValue: true
       - key: DATABASE_URL
         sync: false
+      - key: CORS_ORIGINS
+        value: '["https://*.onrender.com","https://*.vercel.app","http://localhost:3000"]'
 
   # -------------------------------------------------------------
   # 2. Next.js Frontend Web Service
@@ -37,10 +41,6 @@ services:
     envVars:
       - key: NODE_VERSION
         value: 20.10.0
-      - key: NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
-        value: [REDACTED_CLERK_PUBLISHABLE]
-      - key: CLERK_SECRET_KEY
-        value: [REDACTED_CLERK_SECRET]
       - key: NEXT_PUBLIC_API_URL
         fromService:
           type: web

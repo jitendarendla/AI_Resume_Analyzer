@@ -26,7 +26,7 @@ def export_excel_report(
         ).first()
 
         report_name = "Resume Report"
-        target_session_id = identifier
+        target_session_id = None
 
         if session_obj:
             report_name = session_obj.report_name
@@ -41,16 +41,13 @@ def export_excel_report(
                 report_name = hist_obj.report_name
                 target_session_id = hist_obj.session_id or hist_obj.id
 
+        if not target_session_id:
+            raise HTTPException(status_code=404, detail="Report batch not found.")
+
         candidates = db.query(Candidate).filter(
             Candidate.recruiter_id == recruiter.id,
             Candidate.session_id == target_session_id
         ).all()
-
-        if not candidates:
-            # Fallback to query candidates for this recruiter if specific session not found
-            candidates = db.query(Candidate).filter(
-                Candidate.recruiter_id == recruiter.id
-            ).limit(500).all()
 
         cand_data = []
         for c in candidates:
@@ -87,10 +84,12 @@ def export_excel_report(
             filename=f"{report_name.replace(' ', '_')}_Report.xlsx",
             media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         )
+    except HTTPException:
+        raise
     except Exception as err:
         import traceback
         traceback.print_exc()
-        raise HTTPException(status_code=500, detail=f"Excel report export error: {str(err)}")
+        raise HTTPException(status_code=500, detail="Failed to generate Excel report.")
 
 @router.delete("/export/{identifier}")
 def delete_excel_report(

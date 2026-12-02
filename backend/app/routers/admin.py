@@ -1,9 +1,11 @@
 import os
 import sys
+import json
 import platform
 import shutil
 import time
 import threading
+from datetime import datetime, timezone
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
@@ -13,7 +15,7 @@ from sqlalchemy import text
 from app.core.database import get_db, engine
 from app.core.dependencies import get_current_admin
 from app.core.config import settings
-from app.models.models import Recruiter, AuditLog, UploadSession, Candidate, UploadHistory
+from app.models.models import Recruiter, AuditLog, UploadSession, Candidate, UploadHistory, SystemSetting
 from app.schemas.schemas import AuditLogResponse
 
 router = APIRouter(prefix="/api/admin", tags=["Admin Operations"])
@@ -179,10 +181,24 @@ def get_server_health_metrics(admin: Recruiter = Depends(get_current_admin), db:
     }
 
 @router.get("/cors-config")
-def get_cors_configuration(admin: Recruiter = Depends(get_current_admin)):
+def get_cors_configuration(
+    admin: Recruiter = Depends(get_current_admin),
+    db: Session = Depends(get_db)
+):
     """Fetch current active CORS Security Policies and Allowed Origins."""
+    origins = settings.CORS_ORIGINS
+    row = db.query(SystemSetting).filter(SystemSetting.key == "cors_origins").first()
+    if row and row.value:
+        try:
+            parsed = json.loads(row.value)
+            if isinstance(parsed, list) and parsed:
+                origins = parsed
+                settings.CORS_ORIGINS = origins
+        except Exception:
+            pass
+
     return {
-        "allowed_origins": settings.CORS_ORIGINS,
+        "allowed_origins": origins,
         "allow_credentials": True,
         "allowed_methods": ["GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH", "HEAD"],
         "allowed_headers": ["Authorization", "Content-Type", "Accept", "X-Requested-With"],
@@ -193,13 +209,23 @@ def get_cors_configuration(admin: Recruiter = Depends(get_current_admin)):
 @router.put("/cors-config")
 def update_cors_configuration(
     payload: CORSConfigRequest,
-    admin: Recruiter = Depends(get_current_admin)
+    admin: Recruiter = Depends(get_current_admin),
+    db: Session = Depends(get_db)
 ):
-    """Dynamically update Allowed CORS Origins for production deployment environments."""
+    """Persist and dynamically update Allowed CORS Origins across all worker processes."""
     new_origins = [o.strip().rstrip('/') for o in payload.origins if o.strip()]
     if not new_origins:
         raise HTTPException(status_code=400, detail="At least one valid CORS origin domain must be provided.")
-    
+
+    serialized = json.dumps(new_origins)
+    row = db.query(SystemSetting).filter(SystemSetting.key == "cors_origins").first()
+    if row:
+        row.value = serialized
+        row.updated_at = datetime.now(timezone.utc)
+    else:
+        db.add(SystemSetting(key="cors_origins", value=serialized))
+    db.commit()
+
     settings.CORS_ORIGINS = new_origins
     return {
         "message": "CORS configuration updated successfully.",
