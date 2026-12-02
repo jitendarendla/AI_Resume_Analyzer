@@ -1,40 +1,40 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import Navbar from '@/components/layout/Navbar';
 import FloatingDock from '@/components/layout/FloatingDock';
 import { api } from '@/lib/api';
 import { formatLocalDateTime } from '@/lib/dateUtils';
-import { History, FileText, Download, Trash2, ExternalLink, Search } from 'lucide-react';
-import Link from 'next/link';
+import { FileText, Download, Trash2, ExternalLink, Search } from 'lucide-react';
 
 export default function HistoryPage() {
   const [activeTab, setActiveTab] = useState<'uploads' | 'downloads'>('uploads');
   const [uploadLogs, setUploadLogs] = useState<any[]>([]);
   const [downloadLogs, setDownloadLogs] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    setMounted(true);
     fetchUploadLogs();
     fetchDownloadLogs();
   }, []);
 
   const fetchUploadLogs = () => {
-    api.get('/api/reports/history/uploads')
-      .then((res) => setUploadLogs(res.data))
+    api
+      .get('/api/reports/history/uploads')
+      .then((res) => setUploadLogs(res.data || []))
       .catch((e) => console.error(e));
   };
 
   const fetchDownloadLogs = () => {
-    api.get('/api/reports/history/downloads')
-      .then((res) => setDownloadLogs(res.data))
+    api
+      .get('/api/reports/history/downloads')
+      .then((res) => setDownloadLogs(res.data || []))
       .catch((e) => console.error(e));
   };
 
-  const handleDeleteUploadRecord = async (id: number) => {
-    if (!confirm('Are you sure you want to remove this upload history log?')) return;
+  const handleDeleteUploadRecord = async (id: string) => {
+    if (!confirm('Remove this upload history record?')) return;
     try {
       await api.delete(`/api/reports/history/uploads/${id}`);
       setUploadLogs((prev) => prev.filter((item) => item.id !== id));
@@ -43,8 +43,8 @@ export default function HistoryPage() {
     }
   };
 
-  const handleDeleteDownloadRecord = async (id: number) => {
-    if (!confirm('Are you sure you want to remove this download history record?')) return;
+  const handleDeleteDownloadRecord = async (id: string) => {
+    if (!confirm('Remove this download history record?')) return;
     try {
       await api.delete(`/api/reports/history/downloads/${id}`);
       setDownloadLogs((prev) => prev.filter((item) => item.id !== id));
@@ -53,120 +53,120 @@ export default function HistoryPage() {
     }
   };
 
-  const filteredUploads = uploadLogs.filter(log =>
+  const filteredUploads = uploadLogs.filter((log) =>
     log.report_name?.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const filteredDownloads = downloadLogs.filter(log =>
-    log.report_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    log.excel_file?.toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredDownloads = downloadLogs.filter(
+    (log) =>
+      log.report_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      log.excel_file?.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   return (
-    <div className="min-h-screen bg-[#090D16] text-slate-100 font-sans pb-32" suppressHydrationWarning>
+    <div className="min-h-screen bg-[#141415] text-[#ededed] pb-24" suppressHydrationWarning>
       <Navbar />
 
-      <main className="pt-20 sm:pt-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
-        {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-slate-900 via-blue-950/80 to-slate-900 border border-white/10 shadow-2xl relative overflow-hidden backdrop-blur-xl">
-          <div className="absolute top-0 right-0 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
-          
-          <div className="relative z-10">
-            <div className="flex items-center gap-2 text-cyan-400 font-extrabold text-xs tracking-wider uppercase mb-1">
-              <History className="w-4 h-4 text-cyan-400 animate-pulse" /> Audit & Activity Logs
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight font-heading">Upload & Download History</h1>
-            <p className="text-xs sm:text-sm font-semibold text-slate-400 mt-1">Track all resume processing batches and generated Excel exports</p>
+      <main className="pt-24 max-w-[1440px] mx-auto px-6 space-y-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[rgba(237,237,237,0.08)] pb-6">
+          <div>
+            <h1 className="text-[28px] font-medium text-[#ededed]">History</h1>
+            <p className="text-[13px] text-[#a1a1a6] mt-1">
+              Log of processed resume batches and exported workbooks
+            </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-center gap-3 relative z-10">
-            {/* Real-time Search Input */}
-            <div className="relative w-full sm:w-64">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <div className="relative w-full sm:w-56">
+              <Search className="w-4 h-4 text-[#85858b] absolute left-3 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
               <input
                 type="text"
                 suppressHydrationWarning
-                placeholder="Search history..."
+                placeholder="Search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-900/80 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500 font-bold shadow-sm transition-all"
+                className="w-full h-9 pl-9 pr-3 rounded-lg bg-[#19191b] border border-[rgba(237,237,237,0.1)] text-[13px] text-[#ededed] placeholder-[#85858b] focus:outline-none focus:border-[#3b82f6]"
               />
             </div>
 
-            {/* Tabs */}
-            <div className="flex p-1 rounded-xl bg-slate-800/80 border border-white/10 text-xs font-bold w-full sm:w-auto" suppressHydrationWarning>
+            <div
+              className="flex p-1 rounded-lg bg-[#19191b] border border-[rgba(237,237,237,0.08)] text-[13px]"
+              suppressHydrationWarning
+            >
               <button
+                type="button"
                 onClick={() => setActiveTab('uploads')}
-                suppressHydrationWarning
-                className={`flex-1 sm:flex-none px-4 py-2 rounded-lg transition-all flex items-center justify-center gap-2 cursor-pointer ${
-                  activeTab === 'uploads' ? 'bg-cyan-500 text-slate-950 font-black shadow-md shadow-cyan-500/20' : 'text-slate-400 hover:text-white'
+                className={`px-3 py-1 rounded-md transition-colors duration-150 cursor-pointer font-mono tabular-nums ${
+                  activeTab === 'uploads'
+                    ? 'bg-[#232325] text-[#ededed] font-medium'
+                    : 'text-[#85858b] hover:text-[#ededed]'
                 }`}
               >
-                <FileText className="w-4 h-4" />
-                <span>Uploads ({filteredUploads.length})</span>
+                Uploads ({filteredUploads.length})
               </button>
 
               <button
+                type="button"
                 onClick={() => setActiveTab('downloads')}
-                suppressHydrationWarning
-                className={`flex-1 sm:flex-none px-4 py-2 rounded-lg transition-all flex items-center justify-center gap-2 cursor-pointer ${
-                  activeTab === 'downloads' ? 'bg-cyan-500 text-slate-950 font-black shadow-md shadow-cyan-500/20' : 'text-slate-400 hover:text-white'
+                className={`px-3 py-1 rounded-md transition-colors duration-150 cursor-pointer font-mono tabular-nums ${
+                  activeTab === 'downloads'
+                    ? 'bg-[#232325] text-[#ededed] font-medium'
+                    : 'text-[#85858b] hover:text-[#ededed]'
                 }`}
               >
-                <Download className="w-4 h-4" />
-                <span>Downloads ({filteredDownloads.length})</span>
+                Downloads ({filteredDownloads.length})
               </button>
             </div>
           </div>
         </div>
 
-        {/* History Content */}
-        <div className="bg-[#111827]/80 border border-white/10 rounded-3xl shadow-xl backdrop-blur-xl overflow-hidden">
+        <div className="bg-[#19191b] border border-[rgba(237,237,237,0.08)] rounded-xl overflow-hidden">
           {activeTab === 'uploads' ? (
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse min-w-[550px]">
+              <table className="w-full text-left border-collapse min-w-[580px]">
                 <thead>
-                  <tr className="bg-slate-900/80 border-b border-white/10 text-[11px] font-black uppercase text-slate-400 tracking-wider">
-                    <th className="p-4">Report Batch Title</th>
-                    <th className="p-4">Resumes Processed</th>
-                    <th className="p-4">Date & Time</th>
-                    <th className="p-4 text-right">Actions</th>
+                  <tr className="bg-[#141415] border-b border-[rgba(237,237,237,0.08)] text-[12px] text-[#85858b] font-medium">
+                    <th className="py-3 px-4">Report batch</th>
+                    <th className="py-3 px-4 text-right">Resumes</th>
+                    <th className="py-3 px-4">Timestamp</th>
+                    <th className="py-3 px-4 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/5 text-xs font-semibold text-slate-200">
+                <tbody className="divide-y divide-[rgba(237,237,237,0.06)] text-[13px] text-[#ededed]">
                   {filteredUploads.length > 0 ? (
                     filteredUploads.map((item) => (
-                      <tr key={item.id} className="hover:bg-slate-800/50 transition-colors">
-                        <td className="p-4">
-                          <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-xl bg-cyan-500/10 text-cyan-400 flex items-center justify-center font-black shrink-0 border border-cyan-500/20">
-                              <FileText className="w-4.5 h-4.5" />
-                            </div>
-                            <span className="font-bold text-white text-sm">{item.report_name}</span>
+                      <tr
+                        key={item.id}
+                        className="hover:bg-[#232325]/60 transition-colors duration-150"
+                      >
+                        <td className="py-3.5 px-4">
+                          <div className="flex items-center gap-2.5">
+                            <FileText className="w-4 h-4 text-[#85858b] shrink-0" strokeWidth={1.5} />
+                            <span className="font-medium text-[#ededed]">{item.report_name}</span>
                           </div>
                         </td>
-
-                        <td className="p-4 font-mono font-bold text-slate-200">{item.resume_count} Resumes</td>
-
-                        <td className="p-4 text-slate-400">
+                        <td className="py-3.5 px-4 text-right font-mono tabular-nums text-[#ededed]">
+                          {item.resume_count}
+                        </td>
+                        <td className="py-3.5 px-4 text-[#a1a1a6]">
                           {formatLocalDateTime(item.created_at)}
                         </td>
-
-                        <td className="p-4 text-right">
+                        <td className="py-3.5 px-4 text-right">
                           <div className="flex items-center justify-end gap-2">
                             <Link
                               href={`/candidates?session_id=${item.session_id || item.id}`}
-                              className="p-2 rounded-xl bg-slate-800 hover:bg-cyan-500/20 text-cyan-400 transition-colors border border-white/10"
-                              title="View Candidates"
+                              aria-label={`Open ${item.report_name}`}
+                              className="btn-secondary h-8 w-8 p-0 text-[#85858b] hover:text-[#ededed]"
                             >
-                              <ExternalLink className="w-4 h-4" />
+                              <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
                             </Link>
                             <button
+                              type="button"
                               onClick={() => handleDeleteUploadRecord(item.id)}
-                              className="p-2 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-rose-400 transition-colors border border-white/10 cursor-pointer"
-                              title="Delete Log"
+                              aria-label={`Delete ${item.report_name}`}
+                              className="btn-secondary h-8 w-8 p-0 text-[#85858b] hover:text-[#e5484d] cursor-pointer"
                             >
-                              <Trash2 className="w-4 h-4" />
+                              <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                             </button>
                           </div>
                         </td>
@@ -174,8 +174,8 @@ export default function HistoryPage() {
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={4} className="p-12 text-center text-xs font-bold text-slate-500 italic">
-                        No upload history matching your search.
+                      <td colSpan={4} className="p-12 text-center text-[#85858b]">
+                        No upload records found
                       </td>
                     </tr>
                   )}
@@ -184,51 +184,50 @@ export default function HistoryPage() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse min-w-[550px]">
+              <table className="w-full text-left border-collapse min-w-[580px]">
                 <thead>
-                  <tr className="bg-slate-900/80 border-b border-white/10 text-[11px] font-black uppercase text-slate-400 tracking-wider">
-                    <th className="p-4">Report Name</th>
-                    <th className="p-4">Excel File Path</th>
-                    <th className="p-4">Downloaded Date</th>
-                    <th className="p-4 text-right">Actions</th>
+                  <tr className="bg-[#141415] border-b border-[rgba(237,237,237,0.08)] text-[12px] text-[#85858b] font-medium">
+                    <th className="py-3 px-4">Report name</th>
+                    <th className="py-3 px-4">File path</th>
+                    <th className="py-3 px-4">Downloaded</th>
+                    <th className="py-3 px-4 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/5 text-xs font-semibold text-slate-200">
+                <tbody className="divide-y divide-[rgba(237,237,237,0.06)] text-[13px] text-[#ededed]">
                   {filteredDownloads.length > 0 ? (
                     filteredDownloads.map((item) => (
-                      <tr key={item.id} className="hover:bg-slate-800/50 transition-colors">
-                        <td className="p-4">
-                          <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-xl bg-purple-500/10 text-purple-400 flex items-center justify-center font-black shrink-0 border border-purple-500/20">
-                              <Download className="w-4.5 h-4.5" />
-                            </div>
-                            <span className="font-bold text-white text-sm">{item.report_name}</span>
+                      <tr
+                        key={item.id}
+                        className="hover:bg-[#232325]/60 transition-colors duration-150"
+                      >
+                        <td className="py-3.5 px-4">
+                          <div className="flex items-center gap-2.5">
+                            <Download className="w-4 h-4 text-[#85858b] shrink-0" strokeWidth={1.5} />
+                            <span className="font-medium text-[#ededed]">{item.report_name}</span>
                           </div>
                         </td>
-
-                        <td className="p-4 font-mono text-xs text-slate-400 truncate max-w-[200px]">
+                        <td className="py-3.5 px-4 font-mono text-[12px] text-[#85858b] truncate max-w-[260px]">
                           {item.excel_file}
                         </td>
-
-                        <td className="p-4 text-slate-400">
+                        <td className="py-3.5 px-4 text-[#a1a1a6]">
                           {formatLocalDateTime(item.download_date)}
                         </td>
-
-                        <td className="p-4 text-right">
+                        <td className="py-3.5 px-4 text-right">
                           <button
+                            type="button"
                             onClick={() => handleDeleteDownloadRecord(item.id)}
-                            className="p-2 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-rose-400 transition-colors border border-white/10 cursor-pointer"
-                            title="Delete Record"
+                            aria-label={`Delete ${item.report_name}`}
+                            className="btn-secondary h-8 w-8 p-0 text-[#85858b] hover:text-[#e5484d] cursor-pointer"
                           >
-                            <Trash2 className="w-4 h-4" />
+                            <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                           </button>
                         </td>
                       </tr>
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={4} className="p-12 text-center text-xs font-bold text-slate-500 italic">
-                        No download history matching your search.
+                      <td colSpan={4} className="p-12 text-center text-[#85858b]">
+                        No download records found
                       </td>
                     </tr>
                   )}

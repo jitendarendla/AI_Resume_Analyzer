@@ -1,39 +1,30 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import Navbar from '@/components/layout/Navbar';
 import FloatingDock from '@/components/layout/FloatingDock';
-import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
 import {
-  UploadCloud,
+  Upload,
   FileText,
-  CheckCircle,
+  CheckCircle2,
   X,
-  Sparkles,
   ArrowRight,
-  FileSpreadsheet,
-  Users,
   RotateCw,
   Download,
-  Zap,
-  Check
 } from 'lucide-react';
-import Link from 'next/link';
 
 export default function UploadPage() {
   const [reportName, setReportName] = useState('');
   const [files, setFiles] = useState<File[]>([]);
   const [dragActive, setDragActive] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [reanalyzing, setReanalyzing] = useState(false);
   const [progress, setProgress] = useState(0);
   const [statusMessage, setStatusMessage] = useState('');
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [processedCount, setProcessedCount] = useState(0);
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
-
-  const { token } = useAuth();
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
@@ -68,15 +59,12 @@ export default function UploadPage() {
 
     if (e.dataTransfer.items) {
       const droppedFiles: File[] = [];
-      const items = Array.from(e.dataTransfer.items);
-
-      items.forEach((item) => {
+      Array.from(e.dataTransfer.items).forEach((item) => {
         if (item.kind === 'file') {
           const file = item.getAsFile();
           if (file) droppedFiles.push(file);
         }
       });
-
       if (droppedFiles.length > 0) {
         setFiles((prev) => [...prev, ...droppedFiles]);
       }
@@ -99,19 +87,17 @@ export default function UploadPage() {
         setProcessedCount(done);
 
         if (data.status === 'PROCESSING') {
-          setStatusMessage(`Processing resumes with AI models (${done}/${total})...`);
+          setStatusMessage(`Parsing candidate resumes (${done} of ${total})`);
         } else if (data.status === 'COMPLETED') {
           clearInterval(interval);
           setProgress(100);
-          setStatusMessage('Extraction complete! All candidate profiles parsed.');
+          setStatusMessage('Extraction finished');
           setUploading(false);
-          setReanalyzing(false);
           setShowSuccessModal(true);
         } else if (data.status === 'FAILED') {
           clearInterval(interval);
           setUploading(false);
-          setReanalyzing(false);
-          alert('Processing failed. Please check file formats.');
+          alert('Processing failed. Check uploaded file formats.');
         }
       } catch (err) {
         console.error('Polling error', err);
@@ -123,17 +109,17 @@ export default function UploadPage() {
     e.preventDefault();
 
     if (!reportName.trim()) {
-      alert('Please enter a Folder / Report Title.');
+      alert('Enter a folder or report title.');
       return;
     }
     if (files.length === 0) {
-      alert('Please upload at least 1 candidate resume PDF or DOCX file.');
+      alert('Select at least one PDF, DOCX, DOC, or TXT resume.');
       return;
     }
 
     setUploading(true);
     setProgress(10);
-    setStatusMessage('Securing and validating file signatures...');
+    setStatusMessage('Scanning file signatures and queuing batch');
 
     try {
       const formData = new FormData();
@@ -145,38 +131,15 @@ export default function UploadPage() {
       });
 
       const response = await api.post('/api/upload/resumes', formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
+        headers: { 'Content-Type': 'multipart/form-data' },
       });
 
       const sessionId = response.data.session_id;
       setCurrentSessionId(sessionId);
       pollStatus(sessionId);
-
     } catch (err: any) {
       setUploading(false);
       alert(err.response?.data?.detail || 'Resume upload failed.');
-    }
-  };
-
-  const handleReanalyze = async () => {
-    if (!currentSessionId) return;
-    setShowSuccessModal(false);
-    setUploading(true);
-    setReanalyzing(true);
-    setProgress(0);
-    setStatusMessage('Re-Extracting all candidate resumes with AI...');
-
-    try {
-      const formData = new FormData();
-      formData.append('job_description', '');
-      const res = await api.post(`/api/upload/reanalyze/${currentSessionId}`, formData);
-      pollStatus(res.data.session_id || currentSessionId);
-    } catch (e: any) {
-      setUploading(false);
-      setReanalyzing(false);
-      alert(e.response?.data?.detail || 'Re-extraction failed.');
     }
   };
 
@@ -205,71 +168,71 @@ export default function UploadPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#090D16] text-slate-100 font-sans pb-32" suppressHydrationWarning>
+    <div className="min-h-screen bg-[#141415] text-[#ededed] pb-24" suppressHydrationWarning>
       <Navbar />
 
-      <main className="pt-20 sm:pt-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
-        {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-slate-900 via-blue-950/80 to-slate-900 border border-white/10 shadow-2xl relative overflow-hidden backdrop-blur-xl">
-          <div className="absolute top-0 right-0 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
-          
-          <div className="relative z-10">
-            <div className="flex items-center gap-2 text-cyan-400 font-extrabold text-xs tracking-wider uppercase mb-1">
-              <UploadCloud className="w-4 h-4 text-cyan-400 animate-pulse" /> Bulk Resume Processing Engine
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight font-heading">Upload Candidate Resumes</h1>
-            <p className="text-xs sm:text-sm font-semibold text-slate-400 mt-1">Extract 100% accurate candidate contact details, location, title & skills into structured Excel reports</p>
-          </div>
+      <main className="pt-24 max-w-[1440px] mx-auto px-6 space-y-8">
+        <div className="border-b border-[rgba(237,237,237,0.08)] pb-6">
+          <h1 className="text-[28px] font-medium text-[#ededed]">Upload resumes</h1>
+          <p className="text-[13px] text-[#a1a1a6] mt-1">
+            Batch upload resumes into a named folder and export structured candidate data to Excel
+          </p>
         </div>
 
-        {/* Upload Form */}
         <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Form Left Side */}
-          <div className="lg:col-span-2 p-5 sm:p-7 rounded-3xl bg-[#111827]/80 border border-white/10 shadow-xl backdrop-blur-xl space-y-5">
-            <div>
-              <label className="block text-xs font-black text-slate-200 uppercase tracking-wider mb-2 font-heading">
-                Folder / Report Title <span className="text-rose-400 font-bold">* (Required)</span>
+          {/* Upload Panel */}
+          <div className="lg:col-span-2 p-6 rounded-xl bg-[#19191b] border border-[rgba(237,237,237,0.08)] space-y-5">
+            <div className="space-y-1.5">
+              <label htmlFor="report-title" className="block text-[13px] text-[#a1a1a6]">
+                Folder / report title
               </label>
               <input
+                id="report-title"
                 type="text"
                 required
                 suppressHydrationWarning
-                placeholder="Enter Folder / Report Title (e.g. Gen AI Developers Batch)..."
+                placeholder="Senior Golang Batch"
                 value={reportName}
                 onChange={(e) => setReportName(e.target.value)}
-                className="w-full bg-slate-900/80 border border-white/10 text-white text-xs rounded-2xl px-4 py-3.5 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 font-bold placeholder-slate-500 transition-all"
+                className="w-full h-10 bg-[#141415] border border-[rgba(237,237,237,0.1)] text-[#ededed] text-[14px] rounded-lg px-3 focus:outline-none focus:border-[#3b82f6] placeholder-[#85858b]"
               />
             </div>
 
-            {/* Drag and Drop Zone */}
+            {/* Dropzone */}
             <div
               onDragOver={handleDragOver}
               onDragLeave={handleDragLeave}
               onDrop={handleDrop}
-              className={`border-2 border-dashed rounded-3xl p-6 sm:p-8 text-center transition-all ${
-                dragActive ? 'border-cyan-400 bg-cyan-500/10' : 'border-white/15 bg-slate-900/50 hover:bg-slate-900/80'
+              className={`border border-dashed rounded-xl p-8 text-center transition-colors duration-150 ${
+                dragActive
+                  ? 'border-[#3b82f6] bg-[#3b82f6]/10'
+                  : 'border-[rgba(237,237,237,0.14)] bg-[#141415]'
               }`}
             >
-              <div className="w-14 h-14 rounded-2xl bg-cyan-500/10 text-cyan-400 flex items-center justify-center mx-auto mb-3 border border-cyan-500/20 shadow-md">
-                <UploadCloud className="w-7 h-7" />
+              <div className="w-10 h-10 rounded-lg bg-[#232325] border border-[rgba(237,237,237,0.08)] text-[#a1a1a6] flex items-center justify-center mx-auto mb-3">
+                <Upload className="w-4 h-4" strokeWidth={1.5} />
               </div>
-              <p className="text-sm sm:text-base font-black text-white font-heading">Drag & Drop Resume Files or Folders Here</p>
-              <p className="text-xs font-medium text-slate-400 mt-1 mb-5">Supports PDF & DOCX formats (Up to 100+ files per batch)</p>
+              <p className="text-[14px] font-medium text-[#ededed]">
+                Drop resume files or a folder here
+              </p>
+              <p className="text-[12px] text-[#85858b] mt-1 mb-5">
+                Supports PDF, DOCX, DOC, and TXT up to 10 MB per file
+              </p>
 
               <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-                <label className="sleek-btn-primary text-xs cursor-pointer w-full sm:w-auto shadow-lg shadow-cyan-500/20">
-                  <span>Select Individual Files</span>
+                <label className="sleek-btn-primary h-9 px-4 text-[13px] cursor-pointer w-full sm:w-auto">
+                  <span>Select files</span>
                   <input
                     type="file"
                     multiple
-                    accept=".pdf,.docx,.doc"
+                    accept=".pdf,.docx,.doc,.txt"
                     onChange={handleFileChange}
                     className="hidden"
                   />
                 </label>
 
-                <label className="px-5 py-3 rounded-2xl bg-slate-800 border border-white/10 text-slate-200 hover:bg-slate-700 font-extrabold text-xs transition-all cursor-pointer w-full sm:w-auto text-center">
-                  <span>Upload Entire Folder</span>
+                <label className="btn-secondary h-9 px-4 text-[13px] cursor-pointer w-full sm:w-auto">
+                  <span>Select folder</span>
                   <input
                     type="file"
                     // @ts-ignore
@@ -283,36 +246,42 @@ export default function UploadPage() {
               </div>
             </div>
 
-            {/* File List */}
+            {/* Queued Files */}
             {files.length > 0 && (
               <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs font-black text-slate-200">
-                  <span>Queued Files ({files.length})</span>
+                <div className="flex items-center justify-between text-[13px]">
+                  <span className="text-[#ededed] font-medium font-mono tabular-nums">
+                    {files.length} queued
+                  </span>
                   <button
                     type="button"
                     onClick={() => setFiles([])}
-                    className="text-rose-400 hover:underline cursor-pointer"
+                    className="text-[#e5484d] hover:underline cursor-pointer text-[12px]"
                   >
-                    Clear All
+                    Clear list
                   </button>
                 </div>
-                <div className="max-h-40 overflow-y-auto space-y-1.5 pr-2">
+
+                <div className="max-h-48 overflow-y-auto divide-y divide-[rgba(237,237,237,0.06)] rounded-lg border border-[rgba(237,237,237,0.08)] bg-[#141415]">
                   {files.map((file, idx) => (
                     <div
                       key={idx}
-                      className="flex items-center justify-between p-3 rounded-xl bg-slate-900/60 border border-white/10 text-xs font-medium"
+                      className="flex items-center justify-between px-3 py-2.5 text-[13px]"
                     >
-                      <div className="flex items-center gap-2 truncate">
-                        <FileText className="w-4 h-4 text-cyan-400 shrink-0" />
-                        <span className="truncate text-slate-200 font-semibold">{file.name}</span>
-                        <span className="text-[10px] text-slate-400 font-mono">({(file.size / 1024).toFixed(1)} KB)</span>
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <FileText className="w-4 h-4 text-[#85858b] shrink-0" strokeWidth={1.5} />
+                        <span className="truncate text-[#ededed]">{file.name}</span>
+                        <span className="text-[12px] text-[#85858b] font-mono tabular-nums shrink-0">
+                          {(file.size / 1024).toFixed(1)} KB
+                        </span>
                       </div>
                       <button
                         type="button"
                         onClick={() => removeFile(idx)}
-                        className="text-slate-500 hover:text-rose-400 p-1 cursor-pointer"
+                        aria-label={`Remove ${file.name}`}
+                        className="text-[#85858b] hover:text-[#e5484d] p-1 cursor-pointer"
                       >
-                        <X className="w-3.5 h-3.5" />
+                        <X className="w-4 h-4" strokeWidth={1.5} />
                       </button>
                     </div>
                   ))}
@@ -323,121 +292,111 @@ export default function UploadPage() {
             <button
               type="submit"
               disabled={uploading || files.length === 0}
-              className="sleek-btn-primary w-full text-xs font-black py-4 cursor-pointer disabled:opacity-50 shadow-xl shadow-cyan-500/20"
+              className="sleek-btn-primary w-full h-10 text-[14px] cursor-pointer disabled:opacity-50"
             >
               {uploading ? (
-                <span className="flex items-center gap-2 justify-center">
-                  <RotateCw className="w-4 h-4 animate-spin" />
-                  <span>Extracting Candidate Profiles...</span>
-                </span>
+                <>
+                  <RotateCw className="w-4 h-4 animate-spin" strokeWidth={1.5} />
+                  <span>Processing batch</span>
+                </>
               ) : (
-                <span className="flex items-center gap-2 justify-center">
-                  <Sparkles className="w-4 h-4 text-cyan-200" />
-                  <span>Run AI Resume Extraction Engine</span>
-                  <ArrowRight className="w-4 h-4" />
-                </span>
+                <>
+                  <span>Start extraction</span>
+                  <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+                </>
               )}
             </button>
           </div>
 
-          {/* Sidebar Guide */}
-          <div className="p-5 sm:p-7 rounded-3xl bg-[#111827]/80 border border-white/10 shadow-xl backdrop-blur-xl space-y-4 flex flex-col justify-between">
-            <div>
-              <h3 className="text-base font-black text-white font-heading mb-3">AI Resume Parser Guide</h3>
-              <div className="space-y-3 text-xs text-slate-400">
-                <div className="flex items-start gap-3 p-3.5 rounded-2xl bg-slate-900/60 border border-white/5">
-                  <Zap className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
-                  <div>
-                    <p className="font-bold text-slate-200">High Concurrency Parsing</p>
-                    <p className="text-[11px]">Extracts candidate names, emails, phones, location, technology title & skills.</p>
-                  </div>
-                </div>
+          {/* Specifications Card */}
+          <div className="p-6 rounded-xl bg-[#19191b] border border-[rgba(237,237,237,0.08)] space-y-5 h-fit">
+            <h2 className="text-[16px] font-medium text-[#ededed]">Extraction schema</h2>
 
-                <div className="flex items-start gap-3 p-3.5 rounded-2xl bg-slate-900/60 border border-white/5">
-                  <FileSpreadsheet className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <div>
-                    <p className="font-bold text-slate-200">Structured Excel Report</p>
-                    <p className="text-[11px]">Instant exportable 7-column Excel sheet (S.No, Name, Email, Phone, Location, Technology/Title, Skills).</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3 p-3.5 rounded-2xl bg-slate-900/60 border border-white/5">
-                  <Users className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
-                  <div>
-                    <p className="font-bold text-slate-200">Folder-Wise Tracking</p>
-                    <p className="text-[11px]">All uploaded batches are stored by Folder Title for instant access.</p>
-                  </div>
-                </div>
+            <div className="space-y-3 text-[13px] text-[#a1a1a6]">
+              <div className="p-3.5 rounded-lg bg-[#141415] border border-[rgba(237,237,237,0.06)] space-y-1">
+                <p className="font-medium text-[#ededed]">7-column Excel output</p>
+                <p className="text-[12px] text-[#85858b] leading-relaxed">
+                  S.No, Candidate Name, Email ID, Phone Number, Location, Technology/Title, and Skills.
+                </p>
               </div>
-            </div>
 
-            <div className="p-4 rounded-2xl bg-slate-900/60 border border-white/10">
-              <p className="text-[11px] font-bold text-cyan-300 flex items-center gap-1.5">
-                <Check className="w-3.5 h-3.5 text-cyan-400" />
-                <span>Verified Supported Formats</span>
-              </p>
-              <p className="text-[10px] text-slate-400 font-medium mt-0.5">.pdf, .docx, .doc (Unlimited files per folder)</p>
+              <div className="p-3.5 rounded-lg bg-[#141415] border border-[rgba(237,237,237,0.06)] space-y-1">
+                <p className="font-medium text-[#ededed]">Upload limits</p>
+                <p className="text-[12px] text-[#85858b] leading-relaxed font-mono tabular-nums">
+                  Up to 1,000 files per batch · Max 10 MB per file
+                </p>
+              </div>
+
+              <div className="p-3.5 rounded-lg bg-[#141415] border border-[rgba(237,237,237,0.06)] space-y-1">
+                <p className="font-medium text-[#ededed]">Supported file types</p>
+                <p className="text-[12px] text-[#85858b] font-mono">.pdf, .docx, .doc, .txt</p>
+              </div>
             </div>
           </div>
         </form>
 
-        {/* Progress & Success Modal */}
+        {/* Progress Modal */}
         {uploading && (
-          <div className="fixed inset-0 z-50 bg-[#090D16]/80 backdrop-blur-md flex items-center justify-center p-4">
-            <div className="bg-[#0F172A] border border-white/10 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl text-center space-y-4">
-              <div className="w-16 h-16 rounded-2xl bg-cyan-500/10 text-cyan-400 flex items-center justify-center mx-auto border border-cyan-500/20 shadow-lg">
-                <RotateCw className="w-8 h-8 animate-spin" />
-              </div>
-              <div>
-                <h3 className="text-lg font-black text-white font-heading">Extracting Candidate Data</h3>
-                <p className="text-xs font-bold text-slate-400 mt-1">{statusMessage}</p>
+          <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+            <div className="bg-[#19191b] border border-[rgba(237,237,237,0.12)] rounded-2xl p-6 max-w-md w-full space-y-4">
+              <div className="flex items-center gap-3">
+                <RotateCw className="w-5 h-5 text-[#3b82f6] animate-spin shrink-0" strokeWidth={1.5} />
+                <div>
+                  <h3 className="text-[16px] font-medium text-[#ededed]">Processing batch</h3>
+                  <p className="text-[13px] text-[#a1a1a6]">{statusMessage}</p>
+                </div>
               </div>
 
-              <div className="w-full bg-slate-800 h-3 rounded-full overflow-hidden border border-white/5">
+              <div className="w-full bg-[#232325] h-2 rounded-full overflow-hidden">
                 <div
-                  className="bg-gradient-to-r from-cyan-500 to-blue-600 h-full transition-all duration-300 rounded-full"
+                  className="bg-[#3b82f6] h-full transition-[width] duration-300 rounded-full"
                   style={{ width: `${progress}%` }}
-                ></div>
+                />
               </div>
-              <p className="text-xs font-mono font-black text-cyan-400">{progress}% Completed</p>
+
+              <p className="text-[12px] font-mono tabular-nums text-[#85858b] text-right">
+                {progress}%
+              </p>
             </div>
           </div>
         )}
 
+        {/* Completion Modal */}
         {showSuccessModal && (
-          <div className="fixed inset-0 z-50 bg-[#090D16]/80 backdrop-blur-md flex items-center justify-center p-4">
-            <div className="bg-[#0F172A] border border-white/10 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl text-center space-y-5 animate-in fade-in zoom-in">
-              <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center mx-auto border border-emerald-500/20 shadow-lg">
-                <CheckCircle className="w-8 h-8" />
-              </div>
-
-              <div>
-                <h3 className="text-xl font-black text-white font-heading">Resume Processing Complete!</h3>
-                <p className="text-xs font-bold text-slate-400 mt-1">
-                  Successfully parsed <span className="text-emerald-400 font-mono font-black">{processedCount}</span> candidate profiles into <span className="text-cyan-400 font-black">{reportName}</span> folder.
-                </p>
+          <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+            <div className="bg-[#19191b] border border-[rgba(237,237,237,0.12)] rounded-2xl p-6 max-w-md w-full space-y-5">
+              <div className="flex items-start gap-3">
+                <CheckCircle2 className="w-5 h-5 text-[#4cc38a] shrink-0 mt-0.5" strokeWidth={1.5} />
+                <div>
+                  <h3 className="text-[16px] font-medium text-[#ededed]">Batch completed</h3>
+                  <p className="text-[13px] text-[#a1a1a6] mt-1">
+                    Parsed <span className="font-mono tabular-nums text-[#ededed]">{processedCount}</span> candidate profiles into <span className="text-[#ededed] font-medium">{reportName}</span>.
+                  </p>
+                </div>
               </div>
 
               <div className="space-y-2.5 pt-2">
                 <button
+                  type="button"
                   onClick={handleDownloadExcel}
-                  className="sleek-btn-primary w-full text-xs font-black py-3.5 cursor-pointer shadow-lg shadow-cyan-500/20"
+                  className="sleek-btn-primary w-full h-10 text-[14px] cursor-pointer"
                 >
-                  <Download className="w-4 h-4" />
-                  <span>Download Excel Report (.xlsx)</span>
+                  <Download className="w-4 h-4" strokeWidth={1.5} />
+                  <span>Download Excel report (.xlsx)</span>
                 </button>
 
                 <Link
                   href={`/candidates?session_id=${currentSessionId}`}
-                  className="block text-xs font-black text-cyan-400 hover:underline pt-2"
+                  className="btn-secondary w-full h-10 text-[13px]"
                 >
-                  View Candidate Profiles Directory →
+                  Open candidate directory
                 </Link>
               </div>
             </div>
           </div>
         )}
       </main>
+
       <FloatingDock />
     </div>
   );

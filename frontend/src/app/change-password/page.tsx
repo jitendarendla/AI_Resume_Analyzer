@@ -6,12 +6,11 @@ import Navbar from '@/components/layout/Navbar';
 import FloatingDock from '@/components/layout/FloatingDock';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
-import { KeyRound, Lock, CheckCircle2, AlertCircle, RefreshCw, ArrowRight, ArrowLeft, LayoutDashboard } from 'lucide-react';
+import { Lock, CheckCircle2, AlertCircle, ArrowLeft } from 'lucide-react';
 
 export default function ChangePasswordPage() {
   const { user } = useAuth();
 
-  // Form states
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -27,7 +26,7 @@ export default function ChangePasswordPage() {
     setMessage('');
 
     if (!currentPassword) {
-      setError('Please enter your old / current password.');
+      setError('Enter your current password.');
       return;
     }
 
@@ -50,108 +49,90 @@ export default function ChangePasswordPage() {
         confirm_password: confirmPassword,
       });
 
-      setMessage(res.data.message || 'Password changed successfully!');
+      setMessage(res.data.message || 'Password updated.');
       setIsSuccess(true);
     } catch (err: any) {
-      setError(err.response?.data?.detail || 'Failed to change password. Please check your current password.');
+      setError(err.response?.data?.detail || 'Failed to update password.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#090D16] text-slate-100 font-sans pb-32" suppressHydrationWarning>
+    <div className="min-h-screen bg-[#141415] text-[#ededed] pb-24" suppressHydrationWarning>
       <Navbar />
 
-      <main className="pt-20 sm:pt-24 max-w-xl mx-auto px-4 sm:px-6 space-y-6">
-        {/* Page Header */}
-        <div className="flex items-center gap-4 p-6 sm:p-7 rounded-3xl bg-gradient-to-r from-slate-900 via-blue-950/80 to-slate-900 border border-white/10 shadow-2xl relative overflow-hidden backdrop-blur-xl">
-          <div className="p-3.5 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 shrink-0 shadow-lg">
-            <KeyRound className="w-6 h-6" />
-          </div>
+      <main className="pt-24 max-w-lg mx-auto px-6 space-y-6">
+        <div className="flex items-center justify-between border-b border-[rgba(237,237,237,0.08)] pb-4">
           <div>
-            <h1 className="text-xl sm:text-2xl font-black text-white font-heading">Change Account Password</h1>
-            <p className="text-xs font-semibold text-slate-400 mt-0.5">Enter your current password and set a new password</p>
+            <h1 className="text-[28px] font-medium text-[#ededed]">Change password</h1>
+            <p className="text-[13px] text-[#85858b] mt-1">{user?.email || 'Recruiter account'}</p>
           </div>
+          <Link
+            href="/dashboard"
+            className="btn-secondary h-9 px-3 text-[13px]"
+          >
+            <ArrowLeft className="w-4 h-4 text-[#85858b]" strokeWidth={1.5} />
+            <span>Back</span>
+          </Link>
         </div>
 
         {error && (
-          <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs font-bold flex items-center gap-2.5 animate-in fade-in">
-            <AlertCircle className="w-5 h-5 shrink-0 text-rose-400" />
+          <div className="p-3 rounded-lg bg-[#e5484d]/10 border border-[#e5484d]/25 text-[#e5484d] text-[13px] flex items-center gap-2.5">
+            <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
             <span>{error}</span>
           </div>
         )}
 
-        {/* Change Password Form Card */}
         {!isSuccess ? (
-          <form onSubmit={handleChangePassword} className="bg-[#111827]/80 border border-white/10 rounded-3xl p-6 sm:p-8 shadow-xl backdrop-blur-xl space-y-5 animate-in fade-in">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-base font-black text-white font-heading">Update Password</h2>
-                <p className="text-xs font-semibold text-slate-400 mt-0.5">
-                  Logged in as <span className="font-bold text-cyan-300">{user?.email || 'Recruiter'}</span>
-                </p>
-              </div>
-              {/* Small Back Button */}
-              <Link
-                href="/dashboard"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 border border-white/10 text-slate-300 hover:text-white hover:bg-slate-700 text-xs font-extrabold transition-all"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Back</span>
-              </Link>
-            </div>
-
-            {/* Old / Current Password */}
-            <div>
-              <label className="block text-xs font-black text-slate-200 uppercase tracking-wider mb-2 font-heading">
-                Old / Current Password
-              </label>
+          <form
+            onSubmit={handleChangePassword}
+            className="bg-[#19191b] border border-[rgba(237,237,237,0.08)] rounded-xl p-6 space-y-4"
+          >
+            <div className="space-y-1.5">
+              <label htmlFor="current-pw" className="block text-[13px] text-[#a1a1a6]">Current password</label>
               <div className="relative">
-                <Lock className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#85858b]" strokeWidth={1.5} />
                 <input
+                  id="current-pw"
                   type="password"
                   required
-                  placeholder="••••••••"
+                  placeholder="Enter current password"
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
-                  className="w-full bg-slate-900/80 border border-white/10 text-white text-xs rounded-2xl pl-10 pr-4 py-3.5 focus:outline-none focus:border-cyan-500 font-bold placeholder-slate-500"
+                  className="w-full h-10 bg-[#141415] border border-[rgba(237,237,237,0.1)] text-[#ededed] text-[14px] rounded-lg pl-9 pr-3 focus:outline-none focus:border-[#3b82f6] placeholder-[#85858b]"
                 />
               </div>
             </div>
 
-            {/* New Password */}
-            <div>
-              <label className="block text-xs font-black text-slate-200 uppercase tracking-wider mb-2 font-heading">
-                New Password
-              </label>
+            <div className="space-y-1.5">
+              <label htmlFor="new-pw" className="block text-[13px] text-[#a1a1a6]">New password</label>
               <div className="relative">
-                <Lock className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#85858b]" strokeWidth={1.5} />
                 <input
+                  id="new-pw"
                   type="password"
                   required
-                  placeholder="••••••••"
+                  placeholder="At least 6 characters"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  className="w-full bg-slate-900/80 border border-white/10 text-white text-xs rounded-2xl pl-10 pr-4 py-3.5 focus:outline-none focus:border-cyan-500 font-bold placeholder-slate-500"
+                  className="w-full h-10 bg-[#141415] border border-[rgba(237,237,237,0.1)] text-[#ededed] text-[14px] rounded-lg pl-9 pr-3 focus:outline-none focus:border-[#3b82f6] placeholder-[#85858b]"
                 />
               </div>
             </div>
 
-            {/* Confirm New Password */}
-            <div>
-              <label className="block text-xs font-black text-slate-200 uppercase tracking-wider mb-2 font-heading">
-                Confirm New Password
-              </label>
+            <div className="space-y-1.5">
+              <label htmlFor="confirm-pw" className="block text-[13px] text-[#a1a1a6]">Confirm new password</label>
               <div className="relative">
-                <Lock className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#85858b]" strokeWidth={1.5} />
                 <input
+                  id="confirm-pw"
                   type="password"
                   required
-                  placeholder="••••••••"
+                  placeholder="Repeat new password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="w-full bg-slate-900/80 border border-white/10 text-white text-xs rounded-2xl pl-10 pr-4 py-3.5 focus:outline-none focus:border-cyan-500 font-bold placeholder-slate-500"
+                  className="w-full h-10 bg-[#141415] border border-[rgba(237,237,237,0.1)] text-[#ededed] text-[14px] rounded-lg pl-9 pr-3 focus:outline-none focus:border-[#3b82f6] placeholder-[#85858b]"
                 />
               </div>
             </div>
@@ -159,45 +140,21 @@ export default function ChangePasswordPage() {
             <button
               type="submit"
               disabled={loading}
-              className="sleek-btn-primary w-full text-xs font-black py-3.5 cursor-pointer disabled:opacity-50 shadow-xl shadow-cyan-500/20 flex items-center justify-center gap-2 mt-2"
+              className="sleek-btn-primary w-full h-10 text-[14px] cursor-pointer disabled:opacity-50 mt-2"
             >
-              {loading ? (
-                <span className="flex items-center gap-2 justify-center">
-                  <RefreshCw className="w-4 h-4 animate-spin" />
-                  <span>Updating Password...</span>
-                </span>
-              ) : (
-                <span className="flex items-center gap-2 justify-center">
-                  <KeyRound className="w-4 h-4" />
-                  <span>Change Password</span>
-                </span>
-              )}
+              {loading ? 'Updating password' : 'Update password'}
             </button>
           </form>
         ) : (
-          /* Success Completion Card */
-          <div className="bg-[#111827]/80 border border-white/10 rounded-3xl p-6 sm:p-8 shadow-xl backdrop-blur-xl space-y-6 text-center animate-in fade-in">
-            <div className="w-16 h-16 rounded-full bg-emerald-500/10 border-2 border-emerald-500/30 text-emerald-400 flex items-center justify-center mx-auto shadow-lg">
-              <CheckCircle2 className="w-10 h-10" />
+          <div className="bg-[#19191b] border border-[rgba(237,237,237,0.08)] rounded-xl p-6 space-y-4">
+            <div className="flex items-center gap-2.5 text-[#4cc38a]">
+              <CheckCircle2 className="w-5 h-5" strokeWidth={1.5} />
+              <h2 className="text-[16px] font-medium text-[#ededed]">Password updated</h2>
             </div>
-
-            <div className="space-y-2">
-              <h2 className="text-xl font-black text-white font-heading">Password Changed Successfully!</h2>
-              <p className="text-xs font-semibold text-slate-400 max-w-md mx-auto">
-                {message || 'Your account password has been updated securely. You can now return to your dashboard.'}
-              </p>
-            </div>
-
-            <div className="pt-2">
-              <Link
-                href="/dashboard"
-                className="sleek-btn-primary w-full inline-flex items-center justify-center gap-2 text-xs font-black py-3.5 shadow-xl shadow-cyan-500/20"
-              >
-                <LayoutDashboard className="w-4 h-4" />
-                <span>Return to Studio</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-            </div>
+            <p className="text-[13px] text-[#a1a1a6]">{message}</p>
+            <Link href="/dashboard" className="sleek-btn-primary h-10 px-4 text-[14px]">
+              Return to dashboard
+            </Link>
           </div>
         )}
       </main>

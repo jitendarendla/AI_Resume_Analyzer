@@ -6,17 +6,7 @@ import FloatingDock from '@/components/layout/FloatingDock';
 import CandidateModal from '@/components/ui/CandidateModal';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
-import {
-  Users,
-  Search,
-  Filter,
-  ArrowUpDown,
-  Eye,
-  FolderKanban,
-  ListFilter,
-  ChevronLeft,
-  ChevronRight
-} from 'lucide-react';
+import { Search, Eye, ChevronLeft, ChevronRight } from 'lucide-react';
 
 export default function CandidatesPage() {
   const [candidates, setCandidates] = useState<any[]>([]);
@@ -26,9 +16,9 @@ export default function CandidatesPage() {
   const [sortBy, setSortBy] = useState('ats_score');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const [selectedFolder, setSelectedFolder] = useState('All Folders');
-  const [availableFolders, setAvailableFolders] = useState<string[]>([]);
+  const [availableFolders, setAvailableFolders] = useState<string[]>(['All Folders']);
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10); // Default to 10 candidates per page!
+  const [pageSize, setPageSize] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
   const [selectedCandidate, setSelectedCandidate] = useState<any | null>(null);
@@ -36,12 +26,16 @@ export default function CandidatesPage() {
   const { token } = useAuth();
 
   useEffect(() => {
-    fetchFolders();
+    if (token) {
+      fetchFolders();
+    }
   }, [token]);
 
   useEffect(() => {
     if (token) {
       fetchCandidates();
+    } else {
+      setLoading(false);
     }
   }, [token, search, minAts, sortBy, sortOrder, selectedFolder, page, pageSize]);
 
@@ -49,7 +43,9 @@ export default function CandidatesPage() {
     try {
       const res = await api.get('/api/reports/history/uploads');
       const history = res.data || [];
-      const names = Array.from(new Set(history.map((h: any) => h.report_name).filter(Boolean))) as string[];
+      const names = Array.from(
+        new Set(history.map((h: any) => h.report_name).filter(Boolean))
+      ) as string[];
       setAvailableFolders(['All Folders', ...names]);
     } catch (e) {
       console.error(e);
@@ -73,7 +69,11 @@ export default function CandidatesPage() {
 
       const response = await api.get('/api/analysis/candidates', { params });
       setCandidates(response.data.candidates || []);
-      setTotalPages(response.data.total_pages || Math.ceil((response.data.total_count || response.data.total || 1) / pageSize) || 1);
+      setTotalPages(
+        response.data.total_pages ||
+          Math.ceil((response.data.total_count || response.data.total || 1) / pageSize) ||
+          1
+      );
       setTotalCount(response.data.total_count || response.data.total || 0);
     } catch (err) {
       console.error('Failed to fetch candidates', err);
@@ -83,206 +83,203 @@ export default function CandidatesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#090D16] text-slate-100 font-sans pb-32" suppressHydrationWarning>
+    <div className="min-h-screen bg-[#141415] text-[#ededed] pb-24" suppressHydrationWarning>
       <Navbar />
 
-      <main className="pt-20 sm:pt-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
-        {/* Page Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-slate-900 via-blue-950/80 to-slate-900 border border-white/10 shadow-2xl relative overflow-hidden backdrop-blur-xl">
-          <div className="absolute top-0 right-0 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
-          
-          <div className="relative z-10">
-            <div className="flex items-center gap-2 text-cyan-400 font-extrabold text-xs tracking-wider uppercase mb-1">
-              <Users className="w-4 h-4 text-cyan-400 animate-pulse" /> Folder-Wise Candidate Directory
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight font-heading">
-              Candidate Dossiers & Ranking ({totalCount} Total)
-            </h1>
-            <p className="text-xs sm:text-sm font-semibold text-slate-400 mt-1">
-              Showing {candidates.length} candidates per page (Page {page} of {totalPages})
+      <main className="pt-24 max-w-[1440px] mx-auto px-6 space-y-6">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[rgba(237,237,237,0.08)] pb-6">
+          <div>
+            <h1 className="text-[28px] font-medium text-[#ededed]">Candidates</h1>
+            <p className="text-[13px] text-[#a1a1a6] mt-1">
+              Parsed candidate profiles organized by folder batch
             </p>
           </div>
+          <span className="text-[13px] font-mono tabular-nums text-[#85858b]">
+            {totalCount} total · Page {page} of {totalPages}
+          </span>
         </div>
 
         {/* Filters Bar */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-[#111827]/80 border border-white/10 shadow-xl backdrop-blur-xl flex flex-col md:flex-row gap-4 items-center justify-between">
-          {/* Search Bar */}
-          <div className="relative flex-1 w-full">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+        <div className="p-4 rounded-xl bg-[#19191b] border border-[rgba(237,237,237,0.08)] flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#85858b]" strokeWidth={1.5} />
             <input
               type="text"
-              placeholder="Search candidate name, email, or skills..."
+              placeholder="Search"
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              className="w-full bg-slate-900/80 border border-white/10 text-xs text-white pl-10 pr-4 py-3 rounded-xl focus:outline-none focus:border-cyan-500 font-bold placeholder-slate-500 transition-all"
+              className="w-full h-9 bg-[#141415] border border-[rgba(237,237,237,0.1)] text-[13px] text-[#ededed] pl-9 pr-3 rounded-lg focus:outline-none focus:border-[#3b82f6] placeholder-[#85858b]"
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full md:w-auto">
-            {/* Folder Selector Dropdown */}
-            <div className="flex items-center gap-1.5 bg-slate-900/80 border border-cyan-500/30 rounded-xl px-3 py-2 flex-1 sm:flex-initial shadow-md shadow-cyan-500/5">
-              <FolderKanban className="w-4 h-4 text-cyan-400 shrink-0" />
-              <span className="text-xs text-slate-400 font-bold hidden sm:inline">Folder:</span>
-              <select
-                value={selectedFolder}
-                onChange={(e) => {
-                  setSelectedFolder(e.target.value);
-                  setPage(1);
-                }}
-                className="bg-transparent text-xs text-cyan-300 font-black focus:outline-none cursor-pointer w-full sm:max-w-[160px] truncate"
-              >
-                {availableFolders.map((folder: string, idx: number) => (
-                  <option key={idx} value={folder} className="bg-slate-900 text-white">
-                    {folder}
-                  </option>
-                ))}
-              </select>
-            </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <select
+              aria-label="Filter by folder"
+              value={selectedFolder}
+              onChange={(e) => {
+                setSelectedFolder(e.target.value);
+                setPage(1);
+              }}
+              className="h-9 px-3 rounded-lg bg-[#141415] border border-[rgba(237,237,237,0.1)] text-[13px] text-[#ededed] focus:outline-none focus:border-[#3b82f6] max-w-[180px] truncate cursor-pointer"
+            >
+              {availableFolders.map((folder, idx) => (
+                <option key={idx} value={folder} className="bg-[#19191b] text-[#ededed]">
+                  {folder}
+                </option>
+              ))}
+            </select>
 
-            {/* Min ATS Filter */}
-            <div className="flex items-center gap-1.5 bg-slate-900/80 border border-white/10 rounded-xl px-3 py-2">
-              <Filter className="w-4 h-4 text-cyan-400 shrink-0" />
-              <span className="text-xs text-slate-400 font-bold hidden sm:inline">Min ATS:</span>
-              <select
-                value={minAts}
-                onChange={(e) => {
-                  setMinAts(Number(e.target.value));
-                  setPage(1);
-                }}
-                className="bg-transparent text-xs text-slate-200 font-black focus:outline-none cursor-pointer"
-              >
-                <option value={0} className="bg-slate-900 text-white">All Scores</option>
-                <option value={50} className="bg-slate-900 text-white">50%+</option>
-                <option value={70} className="bg-slate-900 text-white">70%+</option>
-                <option value={85} className="bg-slate-900 text-white">85%+</option>
-              </select>
-            </div>
+            <select
+              aria-label="Filter by minimum ATS score"
+              value={minAts}
+              onChange={(e) => {
+                setMinAts(Number(e.target.value));
+                setPage(1);
+              }}
+              className="h-9 px-3 rounded-lg bg-[#141415] border border-[rgba(237,237,237,0.1)] text-[13px] text-[#ededed] focus:outline-none focus:border-[#3b82f6] cursor-pointer"
+            >
+              <option value={0} className="bg-[#19191b]">All scores</option>
+              <option value={50} className="bg-[#19191b]">50%+</option>
+              <option value={70} className="bg-[#19191b]">70%+</option>
+              <option value={85} className="bg-[#19191b]">85%+</option>
+            </select>
 
-            {/* Sort By Dropdown */}
-            <div className="flex items-center gap-1.5 bg-slate-900/80 border border-white/10 rounded-xl px-3 py-2 flex-1 sm:flex-initial">
-              <ArrowUpDown className="w-4 h-4 text-emerald-400 shrink-0" />
-              <select
-                value={`${sortBy}-${sortOrder}`}
-                onChange={(e) => {
-                  const [sb, so] = e.target.value.split('-');
-                  setSortBy(sb);
-                  setSortOrder(so as 'asc' | 'desc');
-                }}
-                className="bg-transparent text-xs text-slate-200 font-black focus:outline-none cursor-pointer w-full"
-              >
-                <option value="ats_score-desc" className="bg-slate-900 text-white">ATS Score (High to Low)</option>
-                <option value="ats_score-asc" className="bg-slate-900 text-white">ATS Score (Low to High)</option>
-                <option value="experience-desc" className="bg-slate-900 text-white">Experience (High to Low)</option>
-                <option value="name-asc" className="bg-slate-900 text-white">Name (A-Z)</option>
-              </select>
-            </div>
+            <select
+              aria-label="Sort candidates"
+              value={`${sortBy}-${sortOrder}`}
+              onChange={(e) => {
+                const [sb, so] = e.target.value.split('-');
+                setSortBy(sb);
+                setSortOrder(so as 'asc' | 'desc');
+              }}
+              className="h-9 px-3 rounded-lg bg-[#141415] border border-[rgba(237,237,237,0.1)] text-[13px] text-[#ededed] focus:outline-none focus:border-[#3b82f6] cursor-pointer"
+            >
+              <option value="ats_score-desc" className="bg-[#19191b]">ATS score: high to low</option>
+              <option value="ats_score-asc" className="bg-[#19191b]">ATS score: low to high</option>
+              <option value="experience-desc" className="bg-[#19191b]">Experience: high to low</option>
+              <option value="name-asc" className="bg-[#19191b]">Name: A to Z</option>
+            </select>
 
-            {/* Show Per Page Selector */}
-            <div className="flex items-center gap-1.5 bg-slate-900/80 border border-white/10 rounded-xl px-3 py-2">
-              <ListFilter className="w-4 h-4 text-amber-400 shrink-0" />
-              <span className="text-xs text-slate-400 font-bold hidden sm:inline">Per Page:</span>
-              <select
-                value={pageSize}
-                onChange={(e) => {
-                  setPageSize(Number(e.target.value));
-                  setPage(1);
-                }}
-                className="bg-transparent text-xs text-slate-200 font-black focus:outline-none cursor-pointer"
-              >
-                <option value={10} className="bg-slate-900 text-white">10</option>
-                <option value={20} className="bg-slate-900 text-white">20</option>
-                <option value={50} className="bg-slate-900 text-white">50</option>
-                <option value={100} className="bg-slate-900 text-white">100</option>
-              </select>
-            </div>
+            <select
+              aria-label="Rows per page"
+              value={pageSize}
+              onChange={(e) => {
+                setPageSize(Number(e.target.value));
+                setPage(1);
+              }}
+              className="h-9 px-3 rounded-lg bg-[#141415] border border-[rgba(237,237,237,0.1)] text-[13px] text-[#ededed] focus:outline-none focus:border-[#3b82f6] font-mono tabular-nums cursor-pointer"
+            >
+              <option value={10} className="bg-[#19191b]">10 / page</option>
+              <option value={20} className="bg-[#19191b]">20 / page</option>
+              <option value={50} className="bg-[#19191b]">50 / page</option>
+              <option value={100} className="bg-[#19191b]">100 / page</option>
+            </select>
           </div>
         </div>
 
-        {/* Candidates Table */}
-        <div className="bg-[#111827]/80 border border-white/10 rounded-3xl shadow-xl backdrop-blur-xl overflow-hidden">
+        {/* Table */}
+        <div className="bg-[#19191b] border border-[rgba(237,237,237,0.08)] rounded-xl overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse min-w-[650px]">
+            <table className="w-full text-left border-collapse min-w-[720px]">
               <thead>
-                <tr className="bg-slate-900/80 border-b border-white/10 text-[11px] font-black uppercase text-slate-400 tracking-wider">
-                  <th className="p-4">Rank / Candidate</th>
-                  <th className="p-4">Folder Batch</th>
-                  <th className="p-4 text-center">ATS Match Score</th>
-                  <th className="p-4">Experience & Education</th>
-                  <th className="p-4">Key Skills</th>
-                  <th className="p-4 text-right">Action</th>
+                <tr className="bg-[#141415] border-b border-[rgba(237,237,237,0.08)] text-[12px] text-[#85858b] font-medium">
+                  <th className="py-3 px-4">#</th>
+                  <th className="py-3 px-4">Candidate</th>
+                  <th className="py-3 px-4">Title / location</th>
+                  <th className="py-3 px-4 text-right">ATS score</th>
+                  <th className="py-3 px-4">Experience</th>
+                  <th className="py-3 px-4">Skills</th>
+                  <th className="py-3 px-4 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5 text-xs font-semibold text-slate-200">
+              <tbody className="divide-y divide-[rgba(237,237,237,0.06)] text-[13px] text-[#ededed]">
                 {loading ? (
                   <tr>
-                    <td colSpan={6} className="p-12 text-center text-xs font-bold text-slate-400">
-                      <div className="w-8 h-8 border-4 border-cyan-400 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-                      Loading candidate records...
+                    <td colSpan={7} className="p-12 text-center text-[#85858b]">
+                      Loading candidate records
                     </td>
                   </tr>
                 ) : candidates.length > 0 ? (
-                  candidates.map((candidate, idx) => (
-                    <tr key={candidate.id} className="hover:bg-slate-800/50 transition-colors">
-                      <td className="p-4">
-                        <div className="flex items-center gap-3">
-                          <span className="w-7 h-7 rounded-xl bg-cyan-500/10 text-cyan-400 flex items-center justify-center font-black text-xs shrink-0 border border-cyan-500/20 font-mono">
-                            #{idx + 1 + (page - 1) * pageSize}
-                          </span>
-                          <div>
-                            <p className="font-bold text-white text-sm">{candidate.name}</p>
-                            <p className="text-[11px] text-slate-400 font-medium truncate max-w-[140px] sm:max-w-none">{candidate.email || 'No email specified'}</p>
+                  candidates.map((candidate, idx) => {
+                    const atsScore = candidate.match?.ats_score ?? candidate.ats_score;
+                    return (
+                      <tr
+                        key={candidate.id}
+                        className="hover:bg-[#232325]/60 transition-colors duration-150"
+                      >
+                        <td className="py-3.5 px-4 font-mono tabular-nums text-[#85858b]">
+                          {idx + 1 + (page - 1) * pageSize}
+                        </td>
+
+                        <td className="py-3.5 px-4">
+                          <p className="font-medium text-[#ededed]">{candidate.name}</p>
+                          <p className="text-[12px] text-[#85858b] truncate max-w-[200px]">
+                            {candidate.email || 'No email'}
+                          </p>
+                        </td>
+
+                        <td className="py-3.5 px-4">
+                          <p className="text-[#60a5fa] truncate max-w-[200px]">
+                            {candidate.technology_title || 'Software Engineer'}
+                          </p>
+                          <p className="text-[12px] text-[#85858b] truncate max-w-[200px]">
+                            {candidate.location || 'Location unspecified'}
+                          </p>
+                        </td>
+
+                        <td className="py-3.5 px-4 text-right font-mono tabular-nums text-[#ededed]">
+                          {atsScore !== undefined && atsScore !== null ? `${atsScore}%` : '--'}
+                        </td>
+
+                        <td className="py-3.5 px-4">
+                          <p className="font-mono tabular-nums text-[#ededed]">
+                            {candidate.experience_years ?? 0} yrs
+                          </p>
+                          <p className="text-[12px] text-[#85858b] truncate max-w-[180px]">
+                            {candidate.education || 'Education unspecified'}
+                          </p>
+                        </td>
+
+                        <td className="py-3.5 px-4">
+                          <div className="flex flex-wrap gap-1 max-w-[220px]">
+                            {candidate.skills &&
+                              candidate.skills.slice(0, 3).map((sk: string, sIdx: number) => (
+                                <span
+                                  key={sIdx}
+                                  className="px-2 py-0.5 rounded bg-[#232325] border border-[rgba(237,237,237,0.08)] text-[11px] text-[#ededed]"
+                                >
+                                  {sk}
+                                </span>
+                              ))}
+                            {candidate.skills && candidate.skills.length > 3 && (
+                              <span className="text-[11px] font-mono tabular-nums text-[#85858b] self-center px-1">
+                                +{candidate.skills.length - 3}
+                              </span>
+                            )}
                           </div>
-                        </div>
-                      </td>
+                        </td>
 
-                      <td className="p-4 font-bold text-purple-300">
-                        <span className="px-2.5 py-1 rounded-lg bg-purple-500/10 border border-purple-500/20 text-[11px]">
-                          {candidate.folder_name || selectedFolder || 'General Batch'}
-                        </span>
-                      </td>
-
-                      <td className="p-4 text-center">
-                        <span className="px-3 py-1.5 rounded-full font-mono font-black text-xs bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shadow-sm">
-                          {candidate.ats_score}%
-                        </span>
-                      </td>
-
-                      <td className="p-4">
-                        <p className="font-bold text-slate-200">{candidate.experience_years} Years Exp</p>
-                        <p className="text-[11px] text-slate-400 truncate max-w-[180px]">{candidate.education || 'Degree Not Specified'}</p>
-                      </td>
-
-                      <td className="p-4">
-                        <div className="flex flex-wrap gap-1 max-w-[220px]">
-                          {candidate.skills && candidate.skills.slice(0, 3).map((sk: string, sIdx: number) => (
-                            <span key={sIdx} className="px-2 py-0.5 rounded-md bg-slate-900/80 border border-white/10 text-[10px] font-bold text-slate-300">
-                              {sk}
-                            </span>
-                          ))}
-                          {candidate.skills && candidate.skills.length > 3 && (
-                            <span className="text-[10px] font-black text-cyan-400 self-center">+{candidate.skills.length - 3}</span>
-                          )}
-                        </div>
-                      </td>
-
-                      <td className="p-4 text-right">
-                        <button
-                          onClick={() => setSelectedCandidate(candidate)}
-                          className="px-3 py-1.5 rounded-xl bg-slate-800 border border-white/10 text-slate-200 hover:bg-slate-700 hover:text-white font-bold text-xs transition-all cursor-pointer inline-flex items-center gap-1.5"
-                        >
-                          <Eye className="w-3.5 h-3.5 text-cyan-400" />
-                          <span>View Dossier</span>
-                        </button>
-                      </td>
-                    </tr>
-                  ))
+                        <td className="py-3.5 px-4 text-right">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedCandidate(candidate)}
+                            className="btn-secondary h-8 px-3 text-[12px] cursor-pointer"
+                          >
+                            <Eye className="w-3.5 h-3.5 text-[#85858b]" strokeWidth={1.5} />
+                            <span>Inspect</span>
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })
                 ) : (
                   <tr>
-                    <td colSpan={6} className="p-12 text-center text-xs font-bold text-slate-500 italic">
-                      No candidates found matching filter criteria.
+                    <td colSpan={7} className="p-12 text-center text-[#85858b]">
+                      No candidates match the current filters
                     </td>
                   </tr>
                 )}
@@ -290,23 +287,24 @@ export default function CandidatesPage() {
             </table>
           </div>
 
-          {/* Enhanced Pagination Controls Bar */}
-          <div className="p-4 bg-slate-900/90 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-bold text-slate-300">
-            <div>
-              Showing <span className="text-cyan-400 font-black font-mono">{candidates.length > 0 ? (page - 1) * pageSize + 1 : 0}</span> to <span className="text-cyan-400 font-black font-mono">{Math.min(page * pageSize, totalCount)}</span> of <span className="text-white font-black font-mono">{totalCount}</span> candidates
+          {/* Pagination */}
+          <div className="px-4 py-3 bg-[#141415] border-t border-[rgba(237,237,237,0.08)] flex flex-col sm:flex-row items-center justify-between gap-4 text-[12px] text-[#a1a1a6]">
+            <div className="font-mono tabular-nums">
+              Showing {candidates.length > 0 ? (page - 1) * pageSize + 1 : 0} to{' '}
+              {Math.min(page * pageSize, totalCount)} of {totalCount}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <button
+                type="button"
                 disabled={page === 1}
                 onClick={() => setPage((p) => Math.max(p - 1, 1))}
-                className="px-3.5 py-2 rounded-xl bg-slate-800 border border-white/10 text-slate-200 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed font-black transition-all flex items-center gap-1 cursor-pointer"
+                className="btn-secondary h-8 px-2.5 text-[12px] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               >
-                <ChevronLeft className="w-4 h-4" />
+                <ChevronLeft className="w-4 h-4 text-[#85858b]" strokeWidth={1.5} />
                 <span>Previous</span>
               </button>
 
-              {/* Page Number Buttons */}
               <div className="flex items-center gap-1">
                 {Array.from({ length: Math.min(totalPages, 7) }, (_, i) => {
                   let pNum = i + 1;
@@ -318,11 +316,12 @@ export default function CandidatesPage() {
                   return (
                     <button
                       key={pNum}
+                      type="button"
                       onClick={() => setPage(pNum)}
-                      className={`w-8 h-8 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                      className={`w-8 h-8 rounded-lg text-[12px] font-mono tabular-nums transition-colors duration-150 cursor-pointer ${
                         page === pNum
-                          ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-md shadow-cyan-500/20'
-                          : 'bg-slate-800 border border-white/10 text-slate-400 hover:text-white hover:bg-slate-700'
+                          ? 'bg-[#232325] border border-[rgba(237,237,237,0.16)] text-[#ededed] font-medium'
+                          : 'text-[#85858b] hover:text-[#ededed] hover:bg-[#19191b]'
                       }`}
                     >
                       {pNum}
@@ -332,19 +331,19 @@ export default function CandidatesPage() {
               </div>
 
               <button
+                type="button"
                 disabled={page >= totalPages}
                 onClick={() => setPage((p) => Math.min(p + 1, totalPages))}
-                className="px-3.5 py-2 rounded-xl bg-slate-800 border border-white/10 text-slate-200 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed font-black transition-all flex items-center gap-1 cursor-pointer"
+                className="btn-secondary h-8 px-2.5 text-[12px] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               >
                 <span>Next</span>
-                <ChevronRight className="w-4 h-4" />
+                <ChevronRight className="w-4 h-4 text-[#85858b]" strokeWidth={1.5} />
               </button>
             </div>
           </div>
         </div>
       </main>
 
-      {/* Candidate Dossier Detail Modal */}
       {selectedCandidate && (
         <CandidateModal
           candidate={selectedCandidate}

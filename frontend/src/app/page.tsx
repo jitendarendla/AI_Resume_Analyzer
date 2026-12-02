@@ -5,219 +5,241 @@ import Link from 'next/link';
 import Navbar from '@/components/layout/Navbar';
 import FloatingDock from '@/components/layout/FloatingDock';
 import { useAuth } from '@/context/AuthContext';
-import {
-  UploadCloud,
-  FileSpreadsheet,
-  Users,
-  CheckCircle2,
-  ArrowRight,
-  Sparkles,
-  Search,
-  Download,
-  Layers,
-  Zap,
-  ShieldCheck,
-  BarChart3,
-  UserCheck,
-  LogIn,
-  LayoutDashboard
-} from 'lucide-react';
+import { ArrowRight, FileSpreadsheet } from 'lucide-react';
+
+const PREVIEW_ROWS = [
+  {
+    sno: '01',
+    name: 'Darren Gendron',
+    email: 'darren.gendron@example.com',
+    location: 'Pinehurst, NC',
+    title: 'Senior Golang Engineer',
+    skills: ['Go', 'PostgreSQL', 'Docker', 'Kubernetes', 'gRPC'],
+  },
+  {
+    sno: '02',
+    name: 'Priya Subramanian',
+    email: 'priya.s@example.com',
+    location: 'Bengaluru, IN',
+    title: 'Staff Backend Developer',
+    skills: ['Python', 'FastAPI', 'AWS', 'Redis', 'Terraform'],
+  },
+  {
+    sno: '03',
+    name: 'Marcus Vance',
+    email: 'm.vance@example.com',
+    location: 'Austin, TX',
+    title: 'Cloud Infrastructure Lead',
+    skills: ['Kubernetes', 'TypeScript', 'Azure', 'CI/CD', 'Go'],
+  },
+];
 
 export default function RootHomePage() {
-  const { user, token } = useAuth();
+  const { token } = useAuth();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
+  const isAuthed = mounted && Boolean(token);
+
   return (
-    <div className="min-h-screen bg-[#090D16] text-slate-100 font-sans selection:bg-cyan-500 selection:text-slate-950" suppressHydrationWarning>
+    <div className="min-h-screen bg-[#141415] text-[#ededed] flex flex-col" suppressHydrationWarning>
       <Navbar />
 
-      <main className="pt-20 sm:pt-24 space-y-16 sm:space-y-24">
-        {/* Hero Section */}
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="p-8 sm:p-14 rounded-3xl bg-gradient-to-br from-slate-900 via-blue-950/60 to-slate-950 border border-white/10 shadow-2xl relative overflow-hidden backdrop-blur-2xl text-center space-y-8">
-            <div className="absolute -top-24 -right-24 w-96 h-96 bg-cyan-500/15 rounded-full blur-3xl pointer-events-none"></div>
-            <div className="absolute -bottom-24 -left-24 w-96 h-96 bg-purple-500/15 rounded-full blur-3xl pointer-events-none"></div>
+      <main className="flex-1 pt-24 pb-24">
+        {/* Asymmetric Split Hero */}
+        <section className="max-w-[1440px] mx-auto px-6 py-12 lg:py-20">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
+            {/* Left Copy Column */}
+            <div className="lg:col-span-5 space-y-6">
+              <h1 className="text-[36px] sm:text-[48px] lg:text-[52px] font-medium leading-[1.06] tracking-[-0.025em] text-[#ededed]">
+                Turn resume folders into structured hiring spreadsheets
+              </h1>
 
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-800/80 border border-cyan-500/30 text-xs font-extrabold text-cyan-300 shadow-lg relative z-10">
-              <Sparkles className="w-4 h-4 text-cyan-400 animate-pulse" />
-              <span>Enterprise Bulk Candidate Evaluation Engine</span>
-            </div>
+              <p className="text-[16px] sm:text-[18px] leading-[1.6] text-[#a1a1a6] max-w-xl">
+                Upload PDF, DOCX, and TXT resume batches into named folders. Extract candidate names, contact details, locations, titles, and skills into a formatted 7-column Excel workbook.
+              </p>
 
-            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight font-heading leading-tight max-w-4xl mx-auto relative z-10">
-              AI-Powered Bulk <span className="bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-500 bg-clip-text text-transparent">Resume Analyzer</span> & Excel Generator
-            </h1>
-
-            <p className="text-sm sm:text-lg font-semibold text-slate-400 max-w-3xl mx-auto leading-relaxed relative z-10">
-              Upload hundreds of candidate CVs in seconds. Extract 100% accurate skills, contact details, location, technology title, and generate instant formatted Excel reports.
-            </p>
-
-            <div className="flex flex-wrap items-center justify-center gap-4 pt-2 relative z-10">
-              {mounted && token ? (
+              <div className="flex flex-wrap items-center gap-5 pt-2">
                 <Link
-                  href="/dashboard"
-                  className="sleek-btn-primary text-sm px-8 py-4 cursor-pointer shadow-xl shadow-cyan-500/20 flex items-center gap-3"
+                  href={isAuthed ? '/dashboard' : '/register'}
+                  className="sleek-btn-primary h-11 px-5 text-[14px]"
                 >
-                  <LayoutDashboard className="w-5 h-5" />
-                  <span>Go to Dashboard</span>
-                  <ArrowRight className="w-5 h-5" />
+                  <span>{isAuthed ? 'Open workspace' : 'Start screening'}</span>
+                  <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
                 </Link>
-              ) : (
-                <>
+
+                {!isAuthed && (
                   <Link
                     href="/login"
-                    className="sleek-btn-primary text-sm px-8 py-4 cursor-pointer shadow-xl shadow-cyan-500/20 flex items-center gap-3"
+                    className="text-[14px] text-[#a1a1a6] hover:text-[#ededed] transition-colors duration-150"
                   >
-                    <span>Get Started</span>
-                    <ArrowRight className="w-5 h-5" />
+                    Sign in to existing account
                   </Link>
-                  <Link
-                    href="/login"
-                    className="px-8 py-4 rounded-2xl bg-slate-800/80 border border-white/10 text-slate-200 hover:bg-slate-700 font-bold text-sm flex items-center justify-center gap-3 transition-all cursor-pointer"
-                  >
-                    <LogIn className="w-5 h-5 text-cyan-400" />
-                    <span>Recruiter Sign In</span>
-                  </Link>
-                </>
-              )}
+                )}
+              </div>
+
+              <div className="pt-8 border-t border-[rgba(237,237,237,0.08)] grid grid-cols-3 gap-6 max-w-lg">
+                <div>
+                  <p className="text-[20px] font-medium font-mono tabular-nums text-[#ededed]">1,000</p>
+                  <p className="text-[12px] text-[#85858b] mt-1">Files per batch</p>
+                </div>
+                <div>
+                  <p className="text-[20px] font-medium font-mono tabular-nums text-[#ededed]">7 cols</p>
+                  <p className="text-[12px] text-[#85858b] mt-1">Excel export schema</p>
+                </div>
+                <div>
+                  <p className="text-[20px] font-medium font-mono tabular-nums text-[#ededed]">4 formats</p>
+                  <p className="text-[12px] text-[#85858b] mt-1">PDF, DOCX, DOC, TXT</p>
+                </div>
+              </div>
             </div>
 
-            <div className="pt-10 grid grid-cols-3 gap-6 border-t border-white/10 max-w-2xl mx-auto text-center relative z-10">
-              <div>
-                <p className="text-3xl font-black text-white font-mono">1000+</p>
-                <p className="text-xs text-slate-400 font-medium mt-1">Resumes per Batch</p>
-              </div>
-              <div>
-                <p className="text-3xl font-black text-cyan-400 font-mono">100%</p>
-                <p className="text-xs text-slate-400 font-medium mt-1">Accurate Extraction</p>
-              </div>
-              <div>
-                <p className="text-3xl font-black text-purple-400 font-mono">⚡ &lt;2s</p>
-                <p className="text-xs text-slate-400 font-medium mt-1">Parallel Processing</p>
+            {/* Right Product Preview Moment */}
+            <div className="lg:col-span-7">
+              <div className="rounded-2xl bg-[#19191b] border border-[rgba(237,237,237,0.1)] overflow-hidden shadow-2xl">
+                {/* Preview Window Bar */}
+                <div className="px-5 py-3.5 bg-[#0f0f10] border-b border-[rgba(237,237,237,0.08)] flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <FileSpreadsheet className="w-4 h-4 text-[#60a5fa] shrink-0" strokeWidth={1.5} />
+                    <span className="text-[13px] font-mono text-[#ededed] truncate">
+                      Golang_Backend_Batch_Report.xlsx
+                    </span>
+                  </div>
+                  <span className="text-[12px] font-mono tabular-nums text-[#4cc38a] shrink-0">
+                    3 parsed
+                  </span>
+                </div>
+
+                {/* Preview Table */}
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-[rgba(237,237,237,0.08)] bg-[#141415] text-[12px] text-[#85858b] font-medium">
+                        <th className="py-2.5 px-4 font-mono">S.No</th>
+                        <th className="py-2.5 px-4">Candidate name</th>
+                        <th className="py-2.5 px-4">Location</th>
+                        <th className="py-2.5 px-4">Technology / title</th>
+                        <th className="py-2.5 px-4">Skills</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[rgba(237,237,237,0.06)] text-[13px]">
+                      {PREVIEW_ROWS.map((row) => (
+                        <tr key={row.sno} className="hover:bg-[#232325]/60 transition-colors duration-150">
+                          <td className="py-3.5 px-4 font-mono tabular-nums text-[#85858b]">{row.sno}</td>
+                          <td className="py-3.5 px-4">
+                            <p className="font-medium text-[#ededed]">{row.name}</p>
+                            <p className="text-[12px] text-[#85858b] font-mono">{row.email}</p>
+                          </td>
+                          <td className="py-3.5 px-4 text-[#a1a1a6] whitespace-nowrap">{row.location}</td>
+                          <td className="py-3.5 px-4 text-[#60a5fa] whitespace-nowrap">{row.title}</td>
+                          <td className="py-3.5 px-4">
+                            <div className="flex flex-wrap gap-1">
+                              {row.skills.slice(0, 3).map((sk) => (
+                                <span
+                                  key={sk}
+                                  className="px-2 py-0.5 rounded bg-[#232325] border border-[rgba(237,237,237,0.08)] text-[11px] text-[#ededed]"
+                                >
+                                  {sk}
+                                </span>
+                              ))}
+                              <span className="px-1.5 py-0.5 text-[11px] font-mono text-[#85858b]">
+                                +{row.skills.length - 3}
+                              </span>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Preview Footer Bar */}
+                <div className="px-5 py-3 bg-[#141415] border-t border-[rgba(237,237,237,0.08)] flex items-center justify-between text-[12px] text-[#85858b]">
+                  <span>Sheet: Candidate Summary</span>
+                  <span className="font-mono tabular-nums">7 columns · Frozen header</span>
+                </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* Feature Highlights Grid */}
-        <section id="features" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-          <div className="text-center space-y-3 max-w-3xl mx-auto">
-            <h2 className="text-3xl font-black text-white tracking-tight font-heading">Built for Modern HR Teams & Enterprise Recruiters</h2>
-            <p className="text-slate-400 text-sm font-semibold">Automate candidate evaluation, eliminate manual resume reading, and make data-driven hiring decisions.</p>
+        {/* Core Capabilities */}
+        <section className="max-w-[1440px] mx-auto px-6 py-16 border-t border-[rgba(237,237,237,0.08)] space-y-8">
+          <div className="max-w-xl space-y-2">
+            <h2 className="text-[28px] font-medium leading-[1.15] text-[#ededed]">
+              Built for high-volume recruiting batches
+            </h2>
+            <p className="text-[14px] text-[#a1a1a6] leading-[1.6]">
+              Replace manual copy-pasting from disparate CVs with a single batch queue and export pipeline.
+            </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="p-8 rounded-3xl bg-[#111827]/80 border border-white/10 shadow-xl backdrop-blur-xl hover:border-cyan-500/40 transition-all duration-300 space-y-4">
-              <div className="w-12 h-12 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 font-black shadow-md">
-                <Zap className="w-6 h-6" />
-              </div>
-              <h3 className="text-lg font-black text-white font-heading">High Concurrency Bulk Parsing</h3>
-              <p className="text-xs text-slate-400 leading-relaxed font-medium">
-                Upload up to 1000+ resumes per batch. Our parallel engine parses PDF, DOCX, and TXT files instantly.
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="p-6 rounded-xl bg-[#19191b] border border-[rgba(237,237,237,0.08)] space-y-2">
+              <h3 className="text-[16px] font-medium text-[#ededed]">Parallel batch parsing</h3>
+              <p className="text-[13px] text-[#a1a1a6] leading-[1.6]">
+                Upload individual resumes or an entire folder into a named campaign. Worker threads parse PDF, DOCX, DOC, and TXT files in the background while tracking batch progress.
               </p>
             </div>
 
-            <div className="p-8 rounded-3xl bg-[#111827]/80 border border-white/10 shadow-xl backdrop-blur-xl hover:border-purple-500/40 transition-all duration-300 space-y-4">
-              <div className="w-12 h-12 rounded-2xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400 font-black shadow-md">
-                <UserCheck className="w-6 h-6" />
-              </div>
-              <h3 className="text-lg font-black text-white font-heading">100% Accurate Data Extraction</h3>
-              <p className="text-xs text-slate-400 leading-relaxed font-medium">
-                Extract candidate names, emails, phone numbers, locations, technology title, and skills without fake placeholders.
+            <div className="p-6 rounded-xl bg-[#19191b] border border-[rgba(237,237,237,0.08)] space-y-2">
+              <h3 className="text-[16px] font-medium text-[#ededed]">Multi-stage field extraction</h3>
+              <p className="text-[13px] text-[#a1a1a6] leading-[1.6]">
+                Combines local Ollama or cloud LLM extraction with rule-based regex verification to isolate candidate names, contact info, locations, role titles, and technical stacks.
               </p>
             </div>
 
-            <div className="p-8 rounded-3xl bg-[#111827]/80 border border-white/10 shadow-xl backdrop-blur-xl hover:border-emerald-500/40 transition-all duration-300 space-y-4">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 font-black shadow-md">
-                <FileSpreadsheet className="w-6 h-6" />
-              </div>
-              <h3 className="text-lg font-black text-white font-heading">7-Column Excel Generator</h3>
-              <p className="text-xs text-slate-400 leading-relaxed font-medium">
-                Download structured OpenPyXL `.xlsx` candidate spreadsheets with S.No, Name, Email, Phone, Location, Technology/Title, and Skills.
+            <div className="p-6 rounded-xl bg-[#19191b] border border-[rgba(237,237,237,0.08)] space-y-2">
+              <h3 className="text-[16px] font-medium text-[#ededed]">Formatted workbook export</h3>
+              <p className="text-[13px] text-[#a1a1a6] leading-[1.6]">
+                Generates `.xlsx` sheets with frozen headers, alternating row fills, explicit column widths, and clean 7-column output ready for hiring managers.
               </p>
             </div>
           </div>
         </section>
 
-        {/* How It Works */}
-        <section id="how-it-works" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-          <div className="text-center space-y-3 max-w-3xl mx-auto">
-            <h2 className="text-3xl font-black text-white tracking-tight font-heading">How AI Resume Analyzer Works</h2>
-            <p className="text-slate-400 text-sm font-semibold">Four simple steps to evaluate bulk resumes and shortlist top talent.</p>
-          </div>
+        {/* Workflow */}
+        <section className="max-w-[1440px] mx-auto px-6 py-16 border-t border-[rgba(237,237,237,0.08)] space-y-8">
+          <h2 className="text-[24px] font-medium text-[#ededed]">Screening workflow</h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div className="p-6 rounded-3xl bg-[#111827]/80 border border-white/10 shadow-xl space-y-3">
-              <span className="text-2xl font-black text-cyan-400 font-mono">01</span>
-              <h4 className="font-black text-white text-base font-heading">Bulk Upload</h4>
-              <p className="text-xs text-slate-400 font-medium">Drag & drop candidate resumes or entire folder batches into the upload queue.</p>
-            </div>
-
-            <div className="p-6 rounded-3xl bg-[#111827]/80 border border-white/10 shadow-xl space-y-3">
-              <span className="text-2xl font-black text-blue-400 font-mono">02</span>
-              <h4 className="font-black text-white text-base font-heading">Folder Organization</h4>
-              <p className="text-xs text-slate-400 font-medium">Group resumes into custom folder campaigns for instant tracking and Excel export.</p>
-            </div>
-
-            <div className="p-6 rounded-3xl bg-[#111827]/80 border border-white/10 shadow-xl space-y-3">
-              <span className="text-2xl font-black text-purple-400 font-mono">03</span>
-              <h4 className="font-black text-white text-base font-heading">AI Extraction</h4>
-              <p className="text-xs text-slate-400 font-medium">Parallel NLP workers extract skills, experience years, education degrees, and contact details.</p>
-            </div>
-
-            <div className="p-6 rounded-3xl bg-[#111827]/80 border border-white/10 shadow-xl space-y-3">
-              <span className="text-2xl font-black text-emerald-400 font-mono">04</span>
-              <h4 className="font-black text-white text-base font-heading">Export Report</h4>
-              <p className="text-xs text-slate-400 font-medium">View analytics in Candidate Hub and export 100% formatted Excel reports instantly.</p>
-            </div>
-          </div>
-        </section>
-
-        {/* CTA Banner */}
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="p-10 sm:p-14 rounded-3xl bg-gradient-to-r from-blue-900 via-cyan-950 to-slate-900 border border-white/10 shadow-2xl text-center relative overflow-hidden backdrop-blur-xl space-y-6">
-            <div className="absolute top-0 right-0 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
-            
-            <h2 className="text-3xl sm:text-4xl font-black text-white tracking-tight font-heading relative z-10">
-              Ready to Accelerate Your Recruitment Process?
-            </h2>
-            <p className="text-slate-300 text-sm font-semibold max-w-xl mx-auto relative z-10">
-              Start analyzing bulk candidate resumes today with our enterprise-grade platform.
-            </p>
-            <div className="pt-2 relative z-10">
-              <Link
-                href="/login"
-                className="sleek-btn-primary text-sm px-8 py-4 inline-flex items-center gap-3 cursor-pointer shadow-xl shadow-cyan-500/20"
+            {[
+              { step: '01', title: 'Name the batch', body: 'Assign a folder or report title so candidates stay grouped by requisition.' },
+              { step: '02', title: 'Upload resumes', body: 'Drop PDF, DOCX, DOC, or TXT files directly from your local directory.' },
+              { step: '03', title: 'Inspect dossiers', body: 'Search candidates by skill, filter by folder, and review raw extracted text.' },
+              { step: '04', title: 'Export spreadsheet', body: 'Download the formatted .xlsx summary from the upload modal or reports library.' },
+            ].map((item) => (
+              <div
+                key={item.step}
+                className="p-5 rounded-xl bg-[#19191b] border border-[rgba(237,237,237,0.08)] space-y-2"
               >
-                <span>Get Started</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-            </div>
+                <span className="text-[12px] font-mono tabular-nums text-[#60a5fa]">{item.step}</span>
+                <h3 className="text-[15px] font-medium text-[#ededed]">{item.title}</h3>
+                <p className="text-[13px] text-[#a1a1a6] leading-[1.55]">{item.body}</p>
+              </div>
+            ))}
           </div>
         </section>
       </main>
 
-      {/* Footer */}
-      <footer className="mt-24 py-12 bg-[#090D16] border-t border-white/10 text-xs text-slate-400 font-semibold">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-500 to-blue-600 p-0.5 flex items-center justify-center shrink-0">
-              <img src="/logo.png" alt="AI Resume Analyzer Logo" className="h-full w-full object-contain rounded-md" />
-            </div>
-            <span className="font-black text-white tracking-wider font-heading">AI RESUME ANALYZER</span>
-          </div>
-          <p>© {new Date().getFullYear()} AI Resume Analyzer Portal. All rights reserved.</p>
-          <div className="flex items-center gap-6 font-bold">
-            <Link href="/login" className="hover:text-cyan-400 transition-colors">Sign In</Link>
-            <Link href="/register" className="hover:text-cyan-400 transition-colors">Register</Link>
+      <footer className="border-t border-[rgba(237,237,237,0.08)] bg-[#0f0f10] py-8">
+        <div className="max-w-[1440px] mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-[13px] text-[#85858b]">
+          <span>AI Resume Analyzer</span>
+          <div className="flex items-center gap-6">
+            <Link href="/login" className="hover:text-[#ededed] transition-colors duration-150">
+              Sign in
+            </Link>
+            <Link href="/register" className="hover:text-[#ededed] transition-colors duration-150">
+              Create account
+            </Link>
           </div>
         </div>
       </footer>
 
-      {mounted && token && <FloatingDock />}
+      {isAuthed && <FloatingDock />}
     </div>
   );
 }
