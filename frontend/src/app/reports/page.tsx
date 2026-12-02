@@ -71,45 +71,45 @@ export default function ReportsPage() {
   );
 
   return (
-    <div className="min-h-screen bg-[#141415] text-[#ededed] pb-24" suppressHydrationWarning>
+    <div className="min-h-screen bg-[#fafafa] text-[#171717] pb-24" suppressHydrationWarning>
       <Navbar />
 
       <main className="pt-24 max-w-[1440px] mx-auto px-6 space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[rgba(237,237,237,0.08)] pb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[rgba(23,23,23,0.08)] pb-6">
           <div>
-            <h1 className="text-[28px] font-medium text-[#ededed]">Reports</h1>
-            <p className="text-[13px] text-[#a1a1a6] mt-1">
+            <h1 className="text-[28px] font-medium text-[#171717]">Reports</h1>
+            <p className="text-[13px] text-[#525252] mt-1">
               Download formatted 7-column Excel sheets for any parsed folder batch
             </p>
           </div>
 
           <div className="relative w-full sm:w-64">
-            <Search className="w-4 h-4 text-[#85858b] absolute left-3 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
+            <Search className="w-4 h-4 text-[#737373] absolute left-3 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
             <input
               type="text"
               placeholder="Search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-9 pl-9 pr-3 rounded-lg bg-[#19191b] border border-[rgba(237,237,237,0.1)] text-[13px] text-[#ededed] placeholder-[#85858b] focus:outline-none focus:border-[#3b82f6]"
+              className="w-full h-9 pl-9 pr-3 rounded-lg bg-white border border-[rgba(23,23,23,0.12)] text-[13px] text-[#171717] placeholder-[#737373] focus:outline-none focus:border-[#2563eb]"
             />
           </div>
         </div>
 
-        <div className="bg-[#19191b] border border-[rgba(237,237,237,0.08)] rounded-xl overflow-hidden">
+        <div className="bg-white border border-[rgba(23,23,23,0.08)] shadow-[0_1px_2px_rgba(0,0,0,0.04)] rounded-xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[600px]">
               <thead>
-                <tr className="bg-[#141415] border-b border-[rgba(237,237,237,0.08)] text-[12px] text-[#85858b] font-medium">
+                <tr className="bg-[#fafafa] border-b border-[rgba(23,23,23,0.08)] text-[12px] text-[#737373] font-medium">
                   <th className="py-3 px-4">Folder / report</th>
                   <th className="py-3 px-4 text-right">Resumes</th>
                   <th className="py-3 px-4">Created</th>
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[rgba(237,237,237,0.06)] text-[13px] text-[#ededed]">
+              <tbody className="divide-y divide-[rgba(23,23,23,0.06)] text-[13px] text-[#171717]">
                 {loading ? (
                   <tr>
-                    <td colSpan={4} className="p-12 text-center text-[#85858b]">
+                    <td colSpan={4} className="p-12 text-center text-[#737373]">
                       Loading reports
                     </td>
                   </tr>
@@ -117,23 +117,23 @@ export default function ReportsPage() {
                   filteredHistory.map((item) => (
                     <tr
                       key={item.id}
-                      className="hover:bg-[#232325]/60 transition-colors duration-150"
+                      className="hover:bg-[#fafafa] transition-colors duration-150"
                     >
                       <td className="py-3.5 px-4">
                         <div className="flex items-center gap-3">
-                          <FileSpreadsheet className="w-4 h-4 text-[#85858b] shrink-0" strokeWidth={1.5} />
+                          <FileSpreadsheet className="w-4 h-4 text-[#737373] shrink-0" strokeWidth={1.5} />
                           <div>
-                            <p className="font-medium text-[#ededed]">{item.report_name}</p>
-                            <p className="text-[12px] text-[#85858b] font-mono">.xlsx</p>
+                            <p className="font-medium text-[#171717]">{item.report_name}</p>
+                            <p className="text-[12px] text-[#737373] font-mono">.xlsx</p>
                           </div>
                         </div>
                       </td>
 
-                      <td className="py-3.5 px-4 text-right font-mono tabular-nums text-[#ededed]">
+                      <td className="py-3.5 px-4 text-right font-mono tabular-nums text-[#171717]">
                         {item.resume_count}
                       </td>
 
-                      <td className="py-3.5 px-4 text-[#a1a1a6]">
+                      <td className="py-3.5 px-4 text-[#525252]">
                         {formatLocalDateTime(item.created_at)}
                       </td>
 
@@ -152,7 +152,7 @@ export default function ReportsPage() {
                             type="button"
                             onClick={() => handleDeleteReport(item.session_id || item.id)}
                             aria-label={`Delete ${item.report_name}`}
-                            className="btn-secondary h-8 w-8 p-0 text-[#85858b] hover:text-[#e5484d] cursor-pointer"
+                            className="btn-secondary h-8 w-8 p-0 text-[#737373] hover:text-[#dc2626] cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                           </button>
@@ -162,7 +162,7 @@ export default function ReportsPage() {
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={4} className="p-12 text-center text-[#85858b]">
+                    <td colSpan={4} className="p-12 text-center text-[#737373]">
                       No reports found. Upload resumes to generate an Excel report.
                     </td>
                   </tr>

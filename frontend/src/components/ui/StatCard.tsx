@@ -14,20 +14,20 @@ interface StatCardProps {
 
 export default function StatCard({ title, value, subtitle, trend }: StatCardProps) {
   return (
-    <div className="rounded-xl bg-[#19191b] border border-[rgba(237,237,237,0.08)] p-5 flex flex-col justify-between gap-3">
-      <span className="text-[13px] text-[#a1a1a6] font-normal">{title}</span>
+    <div className="rounded-xl bg-white border border-[rgba(23,23,23,0.08)] shadow-[0_1px_2px_rgba(0,0,0,0.04)] p-5 flex flex-col justify-between gap-3">
+      <span className="text-[13px] text-[#525252] font-normal">{title}</span>
       <div className="flex items-baseline gap-2.5">
-        <span className="text-[28px] leading-none font-medium text-[#ededed] font-mono tabular-nums">
+        <span className="text-[28px] leading-none font-medium text-[#171717] font-mono tabular-nums">
           {value}
         </span>
         {trend && (
-          <span className="text-[12px] font-mono tabular-nums text-[#4cc38a]">
+          <span className="text-[12px] font-mono tabular-nums text-[#16a34a]">
             {trend}
           </span>
         )}
       </div>
       {subtitle && (
-        <p className="text-[12px] text-[#85858b] leading-4">{subtitle}</p>
+        <p className="text-[12px] text-[#737373] leading-4">{subtitle}</p>
       )}
     </div>
   );

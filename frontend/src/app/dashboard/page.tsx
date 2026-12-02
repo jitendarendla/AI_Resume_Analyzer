@@ -76,22 +76,22 @@ export default function DashboardPage() {
       : stats?.week_wise_trends || [];
 
   return (
-    <div className="min-h-screen bg-[#141415] text-[#ededed] pb-24" suppressHydrationWarning>
+    <div className="min-h-screen bg-[#fafafa] text-[#171717] pb-24" suppressHydrationWarning>
       <Navbar />
 
       <main className="pt-24 max-w-[1440px] mx-auto px-6 space-y-8">
         {/* Page Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[rgba(237,237,237,0.08)] pb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[rgba(23,23,23,0.08)] pb-6">
           <div>
-            <h1 className="text-[28px] font-medium text-[#ededed] leading-tight">Dashboard</h1>
-            <p className="text-[13px] text-[#a1a1a6] mt-1">
+            <h1 className="text-[28px] font-medium text-[#171717] leading-tight">Dashboard</h1>
+            <p className="text-[13px] text-[#525252] mt-1">
               Batch volume, parsed candidate metrics, and recent report exports
             </p>
           </div>
 
           <div className="flex items-center gap-3">
             <Link href="/candidates" className="btn-secondary h-9 px-3.5 text-[13px]">
-              <Users className="w-4 h-4 text-[#85858b]" strokeWidth={1.5} />
+              <Users className="w-4 h-4 text-[#737373]" strokeWidth={1.5} />
               <span>Candidates</span>
             </Link>
             <Link href="/upload" className="sleek-btn-primary h-9 px-3.5 text-[13px]">
@@ -128,13 +128,13 @@ export default function DashboardPage() {
         {/* Analytics Section: 2/3 Primary Chart + 1/3 Ranked Experience List */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Primary Chart */}
-          <div className="lg:col-span-2 p-6 rounded-xl bg-[#19191b] border border-[rgba(237,237,237,0.08)] space-y-6">
+          <div className="lg:col-span-2 p-6 rounded-xl bg-white border border-[rgba(23,23,23,0.08)] shadow-[0_1px_2px_rgba(0,0,0,0.04)] space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h2 className="text-[16px] font-medium text-[#ededed]">
+                <h2 className="text-[16px] font-medium text-[#171717]">
                   {barAnalysisMode === 'date' ? 'Daily upload volume' : 'Weekly upload volume'}
                 </h2>
-                <p className="text-[13px] text-[#85858b] mt-0.5">
+                <p className="text-[13px] text-[#737373] mt-0.5">
                   {barAnalysisMode === 'date'
                     ? 'Resumes processed across the past 10 days'
                     : 'Resumes processed across the past 4 weeks'}
@@ -142,7 +142,7 @@ export default function DashboardPage() {
               </div>
 
               <div
-                className="flex p-1 rounded-lg bg-[#141415] border border-[rgba(237,237,237,0.08)] text-[12px] self-start sm:self-auto"
+                className="flex p-1 rounded-lg bg-[#f4f4f5] border border-[rgba(23,23,23,0.08)] text-[12px] self-start sm:self-auto"
                 suppressHydrationWarning
               >
                 <button
@@ -150,8 +150,8 @@ export default function DashboardPage() {
                   onClick={() => setBarAnalysisMode('date')}
                   className={`px-3 py-1.5 rounded-md transition-colors duration-150 cursor-pointer ${
                     barAnalysisMode === 'date'
-                      ? 'bg-[#232325] text-[#ededed] font-medium'
-                      : 'text-[#85858b] hover:text-[#ededed]'
+                      ? 'bg-white text-[#171717] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.05)]'
+                      : 'text-[#525252] hover:text-[#171717]'
                   }`}
                 >
                   Daily
@@ -161,8 +161,8 @@ export default function DashboardPage() {
                   onClick={() => setBarAnalysisMode('week')}
                   className={`px-3 py-1.5 rounded-md transition-colors duration-150 cursor-pointer ${
                     barAnalysisMode === 'week'
-                      ? 'bg-[#232325] text-[#ededed] font-medium'
-                      : 'text-[#85858b] hover:text-[#ededed]'
+                      ? 'bg-white text-[#171717] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.05)]'
+                      : 'text-[#525252] hover:text-[#171717]'
                   }`}
                 >
                   Weekly
@@ -174,17 +174,17 @@ export default function DashboardPage() {
               {mounted && !loading ? (
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={barChartData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-                    <CartesianGrid stroke="rgba(237,237,237,0.06)" vertical={false} />
+                    <CartesianGrid stroke="rgba(23,23,23,0.07)" vertical={false} />
                     <XAxis
                       dataKey="label"
-                      stroke="#85858b"
+                      stroke="#737373"
                       fontSize={11}
                       tickLine={false}
                       axisLine={false}
                       style={{ fontFamily: 'JetBrains Mono, monospace' }}
                     />
                     <YAxis
-                      stroke="#85858b"
+                      stroke="#737373"
                       fontSize={11}
                       tickLine={false}
                       axisLine={false}
@@ -192,20 +192,21 @@ export default function DashboardPage() {
                       style={{ fontFamily: 'JetBrains Mono, monospace' }}
                     />
                     <Tooltip
-                      cursor={{ fill: 'rgba(237,237,237,0.04)' }}
+                      cursor={{ fill: 'rgba(23,23,23,0.04)' }}
                       contentStyle={{
-                        backgroundColor: '#19191b',
-                        borderColor: 'rgba(237,237,237,0.12)',
+                        backgroundColor: '#ffffff',
+                        borderColor: 'rgba(23,23,23,0.12)',
                         borderRadius: '8px',
-                        color: '#ededed',
+                        color: '#171717',
                         fontSize: '12px',
+                        boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
                       }}
                     />
-                    <Bar dataKey="count" fill="#3b82f6" radius={[4, 4, 0, 0]} maxBarSize={36} />
+                    <Bar dataKey="count" fill="#2563eb" radius={[4, 4, 0, 0]} maxBarSize={36} />
                   </BarChart>
                 </ResponsiveContainer>
               ) : (
-                <div className="h-full rounded-lg bg-[#141415] border border-[rgba(237,237,237,0.06)] flex items-center justify-center text-[13px] text-[#85858b]">
+                <div className="h-full rounded-lg bg-[#fafafa] border border-[rgba(23,23,23,0.06)] flex items-center justify-center text-[13px] text-[#737373]">
                   Loading chart data
                 </div>
               )}
@@ -213,20 +214,20 @@ export default function DashboardPage() {
           </div>
 
           {/* Ranked Experience Breakdown List */}
-          <div className="p-6 rounded-xl bg-[#19191b] border border-[rgba(237,237,237,0.08)] flex flex-col justify-between space-y-6">
+          <div className="p-6 rounded-xl bg-white border border-[rgba(23,23,23,0.08)] shadow-[0_1px_2px_rgba(0,0,0,0.04)] flex flex-col justify-between space-y-6">
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-[16px] font-medium text-[#ededed]">Experience brackets</h2>
+                <h2 className="text-[16px] font-medium text-[#171717]">Experience brackets</h2>
 
                 {folderNamesList.length > 0 && (
                   <select
                     aria-label="Filter experience by folder"
                     value={selectedExpFolder}
                     onChange={(e) => setSelectedExpFolder(e.target.value)}
-                    className="h-8 px-2.5 rounded-lg bg-[#141415] border border-[rgba(237,237,237,0.1)] text-[12px] text-[#ededed] focus:outline-none focus:border-[#3b82f6] max-w-[140px] truncate cursor-pointer"
+                    className="h-8 px-2.5 rounded-lg bg-[#fafafa] border border-[rgba(23,23,23,0.12)] text-[12px] text-[#171717] focus:outline-none focus:border-[#2563eb] max-w-[140px] truncate cursor-pointer"
                   >
                     {folderNamesList.map((folder, idx) => (
-                      <option key={idx} value={folder} className="bg-[#19191b] text-[#ededed]">
+                      <option key={idx} value={folder} className="bg-white text-[#171717]">
                         {folder}
                       </option>
                     ))}
@@ -234,7 +235,7 @@ export default function DashboardPage() {
                 )}
               </div>
 
-              <p className="text-[13px] text-[#85858b]">
+              <p className="text-[13px] text-[#737373]">
                 Candidate distribution by years of experience
               </p>
 
@@ -245,14 +246,14 @@ export default function DashboardPage() {
                     return (
                       <div key={item.name} className="space-y-1.5">
                         <div className="flex items-center justify-between text-[13px]">
-                          <span className="text-[#ededed]">{item.name}</span>
-                          <span className="font-mono tabular-nums text-[#a1a1a6]">
-                            {item.value} <span className="text-[#85858b]">({pct}%)</span>
+                          <span className="text-[#171717]">{item.name}</span>
+                          <span className="font-mono tabular-nums text-[#525252]">
+                            {item.value} <span className="text-[#737373]">({pct}%)</span>
                           </span>
                         </div>
-                        <div className="h-1.5 w-full rounded-full bg-[#232325] overflow-hidden">
+                        <div className="h-1.5 w-full rounded-full bg-[#f4f4f5] overflow-hidden">
                           <div
-                            className="h-full bg-[#3b82f6] rounded-full transition-[width] duration-300"
+                            className="h-full bg-[#2563eb] rounded-full transition-[width] duration-300"
                             style={{ width: `${pct}%` }}
                           />
                         </div>
@@ -260,25 +261,25 @@ export default function DashboardPage() {
                     );
                   })
                 ) : (
-                  <p className="text-[13px] text-[#85858b] py-8">No candidate experience records yet</p>
+                  <p className="text-[13px] text-[#737373] py-8">No candidate experience records yet</p>
                 )}
               </div>
             </div>
 
-            <div className="pt-4 border-t border-[rgba(237,237,237,0.08)] flex items-center justify-between text-[12px] text-[#85858b]">
+            <div className="pt-4 border-t border-[rgba(23,23,23,0.08)] flex items-center justify-between text-[12px] text-[#737373]">
               <span>Folder scope</span>
-              <span className="font-mono tabular-nums text-[#ededed]">{totalExpCount} total</span>
+              <span className="font-mono tabular-nums text-[#171717]">{totalExpCount} total</span>
             </div>
           </div>
         </div>
 
         {/* Recent Upload Batches */}
-        <div className="rounded-xl bg-[#19191b] border border-[rgba(237,237,237,0.08)] overflow-hidden">
-          <div className="px-6 py-4 border-b border-[rgba(237,237,237,0.08)] flex items-center justify-between">
-            <h2 className="text-[16px] font-medium text-[#ededed]">Recent upload batches</h2>
+        <div className="rounded-xl bg-white border border-[rgba(23,23,23,0.08)] shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-hidden">
+          <div className="px-6 py-4 border-b border-[rgba(23,23,23,0.08)] flex items-center justify-between">
+            <h2 className="text-[16px] font-medium text-[#171717]">Recent upload batches</h2>
             <Link
               href="/history"
-              className="text-[13px] text-[#60a5fa] hover:underline flex items-center gap-1"
+              className="text-[13px] text-[#1d4ed8] hover:underline flex items-center gap-1"
             >
               <span>View history</span>
               <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
@@ -286,23 +287,23 @@ export default function DashboardPage() {
           </div>
 
           {stats?.recent_uploads && stats.recent_uploads.length > 0 ? (
-            <div className="divide-y divide-[rgba(237,237,237,0.06)]">
+            <div className="divide-y divide-[rgba(23,23,23,0.06)]">
               {stats.recent_uploads.map((upload: any) => (
                 <div
                   key={upload.id}
-                  className="px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#232325]/50 transition-colors duration-150"
+                  className="px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#fafafa] transition-colors duration-150"
                 >
                   <div className="min-w-0">
-                    <p className="text-[14px] font-medium text-[#ededed] truncate">
+                    <p className="text-[14px] font-medium text-[#171717] truncate">
                       {upload.report_name}
                     </p>
-                    <p className="text-[12px] text-[#85858b]">
+                    <p className="text-[12px] text-[#737373]">
                       {formatLocalDateTime(upload.created_at)}
                     </p>
                   </div>
 
                   <div className="flex items-center gap-4 shrink-0">
-                    <span className="text-[13px] font-mono tabular-nums text-[#a1a1a6]">
+                    <span className="text-[13px] font-mono tabular-nums text-[#525252]">
                       {upload.resume_count} resumes
                     </span>
                     <Link
@@ -310,14 +311,14 @@ export default function DashboardPage() {
                       className="btn-secondary h-8 px-3 text-[12px]"
                     >
                       <span>Open</span>
-                      <ArrowUpRight className="w-3.5 h-3.5 text-[#85858b]" strokeWidth={1.5} />
+                      <ArrowUpRight className="w-3.5 h-3.5 text-[#737373]" strokeWidth={1.5} />
                     </Link>
                   </div>
                 </div>
               ))}
             </div>
           ) : (
-            <div className="px-6 py-10 text-center text-[13px] text-[#85858b]">
+            <div className="px-6 py-10 text-center text-[13px] text-[#737373]">
               No upload batches recorded yet. Upload a folder to begin parsing resumes.
             </div>
           )}
