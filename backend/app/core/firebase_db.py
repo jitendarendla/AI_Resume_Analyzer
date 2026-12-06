@@ -8,6 +8,8 @@ FIREBASE_RTDB_URL = settings.FIREBASE_DATABASE_URL.rstrip('/')
 
 def firebase_get(path: str) -> Optional[Dict[str, Any]]:
     """Fetch node data from Firebase Realtime Database."""
+    if not FIREBASE_RTDB_URL:
+        return None
     try:
         url = f"{FIREBASE_RTDB_URL}/{path.lstrip('/')}.json"
         req = urllib.request.Request(url, headers={"User-Agent": "AI-Resume-Backend"})
@@ -20,6 +22,8 @@ def firebase_get(path: str) -> Optional[Dict[str, Any]]:
 
 def firebase_put(path: str, data: Dict[str, Any]) -> bool:
     """Save or update node data in Firebase Realtime Database."""
+    if not FIREBASE_RTDB_URL:
+        return False
     try:
         url = f"{FIREBASE_RTDB_URL}/{path.lstrip('/')}.json"
         json_bytes = json.dumps(data).encode('utf-8')
@@ -32,6 +36,8 @@ def firebase_put(path: str, data: Dict[str, Any]) -> bool:
 
 def firebase_patch(path: str, data: Dict[str, Any]) -> bool:
     """Patch specific fields of node in Firebase Realtime Database."""
+    if not FIREBASE_RTDB_URL:
+        return False
     try:
         url = f"{FIREBASE_RTDB_URL}/{path.lstrip('/')}.json"
         json_bytes = json.dumps(data).encode('utf-8')
@@ -44,6 +50,8 @@ def firebase_patch(path: str, data: Dict[str, Any]) -> bool:
 
 def firebase_delete(path: str) -> bool:
     """Delete node from Firebase Realtime Database."""
+    if not FIREBASE_RTDB_URL:
+        return False
     try:
         url = f"{FIREBASE_RTDB_URL}/{path.lstrip('/')}.json"
         req = urllib.request.Request(url, method='DELETE')

@@ -15,8 +15,9 @@ def get_database_url():
     return f"postgresql://{settings.POSTGRES_USER}:{encoded_password}@{settings.POSTGRES_SERVER}:{settings.POSTGRES_PORT}/{settings.POSTGRES_DB}"
 
 def init_db_engine():
-    # Firebase Realtime Database Notification
-    print(f"[INFO] Firebase Realtime Database Engine Initialized ({settings.FIREBASE_DATABASE_URL})")
+    # Firebase Realtime Database status (never log credentials/URLs)
+    if settings.FIREBASE_DATABASE_URL:
+        print("[INFO] Firebase Realtime Database configured.")
 
     db_url = get_database_url()
     try:

@@ -1,5 +1,6 @@
 import os
 import json
+import secrets
 from pydantic_settings import BaseSettings
 
 def _parse_cors_origins() -> list[str]:
@@ -27,24 +28,18 @@ class Settings(BaseSettings):
     ENVIRONMENT: str = os.getenv("ENVIRONMENT", "development").lower()
     ENABLE_DOCS: bool = os.getenv("ENABLE_DOCS", "false").lower() == "true"
 
-    # Firebase Realtime Database Regional URL
-    FIREBASE_DATABASE_URL: str = os.getenv(
-        "FIREBASE_DATABASE_URL",
-        "[REDACTED_FIREBASE_URL]"
-    )
+    # Firebase Realtime Database Regional URL (configured via env)
+    FIREBASE_DATABASE_URL: str = os.getenv("FIREBASE_DATABASE_URL", "")
 
     # Database Settings
     POSTGRES_USER: str = os.getenv("POSTGRES_USER", "postgres")
-    POSTGRES_PASSWORD: str = os.getenv("POSTGRES_PASSWORD", "[REDACTED_DB_PASSWORD]")
+    POSTGRES_PASSWORD: str = os.getenv("POSTGRES_PASSWORD", "")
     POSTGRES_SERVER: str = os.getenv("POSTGRES_SERVER", "localhost")
     POSTGRES_PORT: str = os.getenv("POSTGRES_PORT", "5432")
     POSTGRES_DB: str = os.getenv("POSTGRES_DB", "resume_analyzer_db")
 
-    # Security / JWT
-    SECRET_KEY: str = os.getenv(
-        "SECRET_KEY",
-        "[REDACTED_JWT_SECRET_KEY]"
-    )
+    # Security / JWT (Must be set via SECRET_KEY env var in production)
+    SECRET_KEY: str = os.getenv("SECRET_KEY", "")
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 # 24 hours
     REFRESH_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7 # 7 days
@@ -83,8 +78,10 @@ class Settings(BaseSettings):
 
 settings = Settings()
 
-if settings.ENVIRONMENT == "production" and settings.SECRET_KEY == "[REDACTED_JWT_SECRET_KEY]":
-    print("[SECURITY WARNING] Default SECRET_KEY detected in production environment. Configure a unique SECRET_KEY env var.")
+if not settings.SECRET_KEY:
+    if settings.ENVIRONMENT == "production":
+        raise RuntimeError("SECRET_KEY environment variable must be configured in production.")
+    settings.SECRET_KEY = secrets.token_hex(32)
 
 os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
 os.makedirs(settings.QUARANTINE_DIR, exist_ok=True)
