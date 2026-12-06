@@ -7,9 +7,37 @@ from app.core.database import get_db
 from app.core.dependencies import get_current_recruiter
 from app.models.models import Recruiter, Candidate, CandidateMatch, UploadSession, UploadHistory
 from app.schemas.schemas import CandidateResponse
-from app.services.parser_service import clean_candidate_name, clean_candidate_location, extract_technology_title
+from app.services.parser_service import (
+    clean_candidate_name,
+    clean_candidate_location,
+    extract_technology_title,
+    extract_email_from_text,
+    extract_phone_from_text,
+    extract_all_skills_comprehensively,
+)
 
 router = APIRouter(prefix="/api/analysis", tags=["Candidate Analysis"])
+
+def _enrich_candidate_response(cand: Candidate, ranking: int = 0) -> CandidateResponse:
+    """Apply consistent on-read field normalization and missing contact/location recovery."""
+    cand_dict = CandidateResponse.model_validate(cand)
+    raw_text = cand.raw_text or ""
+    resolved_email = cand.email or extract_email_from_text(raw_text)
+    resolved_phone = cand.phone or extract_phone_from_text(raw_text)
+    resolved_skills = list(
+        dict.fromkeys((cand.skills or []) + (extract_all_skills_comprehensively(raw_text) if raw_text else []))
+    )
+
+    cand_dict.name = clean_candidate_name(cand.name, cand.file_name, resolved_email, raw_text)
+    cand_dict.email = resolved_email
+    cand_dict.phone = resolved_phone
+    cand_dict.location = clean_candidate_location(cand.location, raw_text)
+    cand_dict.skills = resolved_skills
+    cand_dict.technology_title = extract_technology_title(raw_text, cand.file_name, resolved_skills)
+    if cand_dict.match and ranking > 0:
+        cand_dict.match.ranking = ranking
+    return cand_dict
+
 
 @router.get("/candidates", response_model=dict)
 def get_candidates(
@@ -86,21 +114,10 @@ def get_candidates(
     total = query.count()
     candidates = query.offset((page - 1) * limit).limit(limit).all()
 
-    results = []
-    for idx, cand in enumerate(candidates, start=(page - 1) * limit + 1):
-        cand_dict = CandidateResponse.model_validate(cand)
-        
-        c_name = clean_candidate_name(cand.name, cand.file_name, cand.email, cand.raw_text or "")
-        c_loc = clean_candidate_location(cand.location, cand.raw_text or "")
-        c_title = extract_technology_title(cand.raw_text or "", cand.file_name, cand.skills or [])
-        
-        cand_dict.name = c_name
-        cand_dict.location = c_loc
-        cand_dict.technology_title = c_title
-
-        if cand_dict.match:
-            cand_dict.match.ranking = idx
-        results.append(cand_dict)
+    results = [
+        _enrich_candidate_response(cand, ranking=idx)
+        for idx, cand in enumerate(candidates, start=(page - 1) * limit + 1)
+    ]
 
     return {
         "total": total,
@@ -125,4 +142,4 @@ def get_candidate_details(
     if not candidate:
         raise HTTPException(status_code=404, detail="Candidate not found.")
 
-    return CandidateResponse.model_validate(candidate)
+    return _enrich_candidate_response(candidate)

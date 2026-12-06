@@ -10,7 +10,8 @@ from app.services.parser_service import (
     clean_candidate_name,
     clean_candidate_location,
     extract_technology_title,
-    extract_rule_based_details,
+    extract_email_from_text,
+    extract_phone_from_text,
     extract_all_skills_comprehensively
 )
 
@@ -39,11 +40,11 @@ def generate_excel_report(report_name: str, candidate_data: list[dict]) -> str:
     rows = []
     for idx, item in enumerate(candidate_data, start=1):
         raw_name = item.get("name") or "Candidate"
-        email = item.get("email") or ""
-        phone = item.get("phone") or ""
+        raw_text = item.get("raw_text") or ""
+        email = item.get("email") or (extract_email_from_text(raw_text) if raw_text else "")
+        phone = item.get("phone") or (extract_phone_from_text(raw_text) if raw_text else "")
         resume_file = item.get("file_name") or item.get("resume_file") or ""
         raw_loc = item.get("location") or ""
-        raw_text = item.get("raw_text") or ""
         skills_raw = item.get("skills") or []
 
         try:

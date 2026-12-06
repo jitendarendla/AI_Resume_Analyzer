@@ -1,7 +1,14 @@
 import os
+import docx
 import openpyxl
 import pytest
-from app.services.parser_service import parse_resume_content
+from app.services.parser_service import (
+    parse_resume_content,
+    extract_text_from_file,
+    extract_email_from_text,
+    extract_location_from_text,
+    clean_candidate_location,
+)
 from app.services.matching_service import match_candidate_to_jd
 from app.services.excel_service import generate_excel_report
 
@@ -88,3 +95,62 @@ def test_excel_report_sanitizes_control_characters_and_formulas():
     finally:
         if os.path.exists(filepath):
             os.remove(filepath)
+
+
+def test_email_and_location_accuracy_edge_cases():
+    # Spaced PDF email, glued suffix, header combined line, and Middle East / US locations
+    text1 = """Ahmed Al Mansoor | ahmed.mansoor @ ariba-consulting . saPhone: +966 50 123 4567
+SAP Ariba Lead Consultant | Current Location: Riyadh, Saudi Arabia
+Skills: SAP Ariba, SAP S/4HANA, P2P, Sourcing, Procurement
+"""
+    parsed1 = parse_resume_content(text1, "Ahmed_CV.pdf")
+    assert parsed1["name"] == "Ahmed Al Mansoor"
+    assert parsed1["email"] == "ahmed.mansoor@ariba-consulting.sa"
+    assert parsed1["phone"] == "+966 50 123 4567"
+    assert parsed1["location"] == "Riyadh, Saudi Arabia"
+    assert "SAP Ariba" in parsed1["skills"]
+
+    # Skip noisy comma tech terms and extract real US City, ST further down
+    text2 = """Priya Nair
+Summary: Proficient in Python, Java and Snowflake, Databricks
+Austin, TX | mailto:priya.nair@cloudtech.io | +1 512-555-0192
+"""
+    assert extract_email_from_text(text2) == "priya.nair@cloudtech.io"
+    assert extract_location_from_text(text2) == "Austin, TX"
+    assert clean_candidate_location("", text2) == "Austin, TX"
+
+
+def test_docx_header_extraction_recovers_contact_and_location(tmp_path):
+    doc_path = tmp_path / "sap_consultant.docx"
+    doc = docx.Document()
+    header = doc.sections[0].header
+    header.paragraphs[0].text = "Mohammed Tariq | tariq.sap@enterprise.ae | Dubai, UAE"
+    doc.add_paragraph("SAP Ariba & MM Consultant with 8+ years of experience.")
+    doc.save(str(doc_path))
+
+    extracted_text = extract_text_from_file(str(doc_path))
+    parsed = parse_resume_content(extracted_text, "sap_consultant.docx")
+    assert parsed["name"] == "Mohammed Tariq"
+    assert parsed["email"] == "tariq.sap@enterprise.ae"
+    assert parsed["location"] == "Dubai, UAE"
+
+    # Also verify Excel export recovers missing email/location from raw_text
+    xlsx_path = generate_excel_report("SAP Check", [{
+        "name": "",
+        "email": "",
+        "phone": "",
+        "location": "",
+        "skills": [],
+        "raw_text": extracted_text,
+        "file_name": "sap_consultant.docx",
+    }])
+    try:
+        wb = openpyxl.load_workbook(xlsx_path)
+        ws = wb["Candidate Summary"]
+        assert ws.cell(row=2, column=2).value == "Mohammed Tariq"
+        assert ws.cell(row=2, column=3).value == "tariq.sap@enterprise.ae"
+        assert ws.cell(row=2, column=5).value == "Dubai, UAE"
+        assert ws.cell(row=2, column=6).value == "SAP Ariba Consultant"
+    finally:
+        if os.path.exists(xlsx_path):
+            os.remove(xlsx_path)

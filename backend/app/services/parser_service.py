@@ -34,6 +34,11 @@ SKILLS_LEXICON = [
     "spark", "hadoop", "kafka", "pyspark", "scipy", "seaborn", "matplotlib",
     "genai", "gen ai", "generative ai", "openai", "chatgpt", "llama", "llama3", "rag",
     "langchain", "rasa", "sagemaker", "vertexai", "automl", "nltk",
+    # Enterprise ERP, SAP & Supply Chain
+    "sap", "sap ariba", "ariba", "sap mm", "sap fico", "sap sd", "sap abap", "sap hana",
+    "sap s/4hana", "s/4hana", "sap bw", "sap basis", "sap successfactors", "sap btp",
+    "coupa", "oracle erp", "erp", "procurement", "p2p", "procure to pay", "sourcing",
+    "supply chain", "slp", "salesforce", "workday", "servicenow", "snowflake", "dbt", "airflow",
     # Security & Protocols & Architecture
     "saml", "oauth2", "jwt", "mqtt", "gepredix", "edge computing", "safe", "sdlc", "kanban",
     "scrum", "agile", "jira", "confluence", "figma", "postman", "system design",
@@ -57,15 +62,30 @@ TECH_CASING = {
     "sagemaker": "SageMaker", "vertexai": "VertexAI", "automl": "AutoML",
     "scikit-learn": "Scikit-Learn", "saml": "SAML", "oauth2": "OAuth2", "jwt": "JWT",
     "mqtt": "MQTT", "gepredix": "GEPredix", "sdlc": "SDLC", "kanban": "Kanban",
-    "sonarqube": "SonarQube", "fortify": "Fortify", "veracode": "Veracode"
+    "sonarqube": "SonarQube", "fortify": "Fortify", "veracode": "Veracode",
+    "sap": "SAP", "sap ariba": "SAP Ariba", "ariba": "Ariba", "sap mm": "SAP MM",
+    "sap fico": "SAP FICO", "sap sd": "SAP SD", "sap abap": "SAP ABAP", "sap hana": "SAP HANA",
+    "sap s/4hana": "SAP S/4HANA", "s/4hana": "S/4HANA", "sap bw": "SAP BW",
+    "sap basis": "SAP Basis", "sap successfactors": "SAP SuccessFactors", "sap btp": "SAP BTP",
+    "erp": "ERP", "p2p": "P2P", "slp": "SLP", "dbt": "dbt"
 }
+
+ZERO_WIDTH_RE = re.compile(r'[\u200b-\u200d\ufeff\xad]')
 
 def preprocess_resume_text(text: str) -> str:
     if not text:
         return ""
-    # Replace middle dots (·), bullet points (•), pilcrows (¶), non-breaking spaces (\xa0)
-    cleaned = text.replace('\u00b7', ' ').replace('\u2022', ' ').replace('\u00b6', ' ').replace('\xa0', ' ')
-    lines = [re.sub(r'[ \t]{2,}', ' ', l).strip() for l in cleaned.split('\n')]
+    cleaned = ZERO_WIDTH_RE.sub('', text)
+    # Replace middle dots (·), bullet points (•), pilcrows (¶), non-breaking spaces (\xa0), en/em dashes
+    cleaned = (
+        cleaned.replace('\u00b7', ' ')
+        .replace('\u2022', ' ')
+        .replace('\u00b6', ' ')
+        .replace('\xa0', ' ')
+        .replace('\u2013', '-')
+        .replace('\u2014', '-')
+    )
+    lines = [re.sub(r'[ \t]{2,}', ' ', l).strip() for l in cleaned.splitlines()]
     return '\n'.join(lines).strip()
 
 # PRE-COMPILED ULTRA FAST REGEX PATTERNS
@@ -130,9 +150,13 @@ LOCATION_INDICATORS = {
     
     # Asia & Middle East
     'india', 'singapore', 'japan', 'china', 'south korea', 'taiwan', 'hong kong',
-    'united arab emirates', 'uae', 'dubai', 'abu dhabi', 'saudi arabia', 'riyadh', 'qatar', 'doha',
-    'hyderabad', 'bangalore', 'bengaluru', 'mumbai', 'delhi', 'new delhi', 'gurgaon', 'gurugram',
-    'noida', 'pune', 'chennai', 'kolkata', 'ahmedabad', 'thane', 'kochi',
+    'united arab emirates', 'uae', 'dubai', 'abu dhabi', 'sharjah', 'ajman',
+    'saudi arabia', 'ksa', 'riyadh', 'jeddah', 'dammam', 'khobar', 'al khobar', 'al-khobar', 'jubail', 'khafji', 'yanbu',
+    'qatar', 'doha', 'kuwait', 'kuwait city', 'oman', 'muscat', 'bahrain', 'manama',
+    'hyderabad', 'bangalore', 'bengaluru', 'mumbai', 'navi mumbai', 'delhi', 'new delhi',
+    'gurgaon', 'gurugram', 'noida', 'faridabad', 'ghaziabad', 'pune', 'chennai', 'kolkata',
+    'ahmedabad', 'thane', 'kochi', 'coimbatore', 'visakhapatnam', 'vizag', 'indore',
+    'jaipur', 'chandigarh', 'mohali', 'thiruvananthapuram', 'trivandrum', 'mysore', 'nagpur',
     'tokyo', 'osaka', 'shanghai', 'beijing', 'shenzhen', 'seoul',
     
     # Oceania & South America & Africa
@@ -153,7 +177,21 @@ INVALID_LOC_KEYWORDS = {
     'mysql', 'mongodb', 'redis', 'elasticsearch', 'docker', 'kubernetes', 'k8s', 'aws', 'azure', 'gcp',
     'vmware', 'aria', 'finance', 'retail', 'banking', 'healthcare', 'telecom', 'insurance',
     'domain', 'domains', 'industry', 'product', 'products', 'services', 'agile', 'scrum',
-    'lakehouse', 'delta', 'metropolis', 'neno', 'bedrock', 'amazon', 'project', 'management', 'statistical', 'statistic'
+    'lakehouse', 'delta', 'metropolis', 'neno', 'bedrock', 'amazon', 'project', 'management', 'statistical', 'statistic',
+    'sap', 'ariba', 'procurement', 'sourcing', 'erp', 'oracle', 'hana', 's/4hana', 'mm', 'fico', 'coupa',
+    'summary', 'objective', 'profile', 'qualification', 'responsibilities', 'certification', 'certifications',
+    'present', 'current', 'employer', 'client', 'clients', 'duration', 'role', 'roles', 'tools', 'technologies'
+}
+
+US_STATE_CODES = {
+    'AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'FL', 'GA', 'HI', 'ID', 'IL', 'IN', 'IA',
+    'KS', 'KY', 'LA', 'ME', 'MD', 'MA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ',
+    'NM', 'NY', 'NC', 'ND', 'OH', 'OK', 'OR', 'PA', 'RI', 'SC', 'SD', 'TN', 'TX', 'UT', 'VT',
+    'VA', 'WA', 'WV', 'WI', 'WY', 'DC'
+}
+
+LOCATION_SINGLE_INDICATORS = {
+    ind for ind in LOCATION_INDICATORS if len(ind) > 2
 }
 
 REJECT_NAME_HEADER_PATTERNS = [
@@ -164,40 +202,143 @@ REJECT_NAME_HEADER_PATTERNS = [
     "resume", "dice", "experience", "education", "skills", "objective",
     "professional", "references", "cover letter", "architect", "developer",
     "engineer", "manager", "consultant", "scientist", "proficiency", "stack",
-    "technical", "solution", "solutions", "overview", "competencies", "highlights"
+    "technical", "solution", "solutions", "overview", "competencies", "highlights",
+    "sap ariba", "sap mm", "sap fico", "sap sd", "sap hana", "s/4hana", "procurement"
 ]
 
 # Non-blocking lock for local Ollama server
 ollama_lock = threading.Lock()
 
+
+def _extract_docx_part_text(part, seen_lines: list, extra_emails: list) -> None:
+    """Extract paragraphs, tables, textboxes, and mailto hyperlinks from a python-docx part."""
+    if not part:
+        return
+    for paragraph in getattr(part, "paragraphs", []):
+        if paragraph.text and paragraph.text.strip():
+            seen_lines.append(paragraph.text.strip())
+    for table in getattr(part, "tables", []):
+        for row in table.rows:
+            row_cells = []
+            seen_cell_ids = set()
+            for cell in row.cells:
+                cid = id(cell._tc)
+                if cid in seen_cell_ids:
+                    continue
+                seen_cell_ids.add(cid)
+                if cell.text and cell.text.strip():
+                    row_cells.append(" ".join(cell.text.split()))
+            if row_cells:
+                seen_lines.append(" | ".join(row_cells))
+    try:
+        el = getattr(part, "_element", None)
+        if el is not None:
+            for txbx in el.xpath(".//*[local-name()='txbxContent']"):
+                texts = [t.text.strip() for t in txbx.xpath(".//*[local-name()='t']") if t.text and t.text.strip()]
+                if texts:
+                    seen_lines.append(" ".join(texts))
+    except Exception:
+        pass
+    try:
+        rels = getattr(part, "part", None)
+        rels_dict = getattr(rels, "rels", {}) if rels else {}
+        for rel in rels_dict.values():
+            target = str(getattr(rel, "target_ref", "") or "")
+            if target.lower().startswith("mailto:"):
+                addr = target[7:].split("?")[0].strip()
+                if addr:
+                    extra_emails.append(addr)
+    except Exception:
+        pass
+
+
+def _extract_legacy_doc_text(file_path: str) -> str:
+    """Recover clean text from legacy binary .doc files (UTF-16LE and ASCII/CP1252 runs)."""
+    with open(file_path, "rb") as f:
+        raw = f.read()
+
+    chunks = []
+    # Extract UTF-16LE runs commonly used by MS Word for resume text
+    for match in re.findall(rb"(?:[\x20-\x7e\r\n\t]\x00){4,}", raw):
+        try:
+            decoded = match.decode("utf-16-le", errors="ignore").strip()
+            if decoded:
+                chunks.append(decoded)
+        except Exception:
+            pass
+
+    # Extract 8-bit ASCII/CP1252 printable runs as fallback
+    for match in re.findall(rb"[\x20-\x7e\r\n\t]{5,}", raw):
+        try:
+            decoded = match.decode("cp1252", errors="ignore").strip()
+            if decoded and not decoded.startswith(("Root Entry", "WordDocument", "Microsoft Word", "SummaryInformation")):
+                chunks.append(decoded)
+        except Exception:
+            pass
+
+    return "\n".join(chunks)
+
+
 def extract_text_from_file(file_path: str) -> str:
     ext = file_path.split(".")[-1].lower() if "." in file_path else ""
     text = ""
+    extra_emails = []
     try:
-        if ext == "pdf":
+        # Handle misnamed files by sniffing magic header first
+        header = b""
+        try:
+            with open(file_path, "rb") as f:
+                header = f.read(8)
+        except Exception:
+            pass
+
+        if header.startswith(b"%PDF") or (ext == "pdf" and not header.startswith(b"PK")):
             doc = fitz.open(file_path)
-            for page in doc[:5]:  # Read first 5 pages max for ultra fast throughput
-                text += page.get_text() + "\n"
+            for page in doc[:6]:  # Read first 6 pages max for fast throughput
+                text += page.get_text("text") + "\n"
+                try:
+                    for link in page.get_links() or []:
+                        uri = str(link.get("uri") or "").strip()
+                        if uri.lower().startswith("mailto:"):
+                            addr = uri[7:].split("?")[0].strip()
+                            if addr:
+                                extra_emails.append(addr)
+                        elif "linkedin.com/in/" in uri.lower() or "github.com/" in uri.lower():
+                            text += f"\n{uri}\n"
+                except Exception:
+                    pass
             doc.close()
             del doc
-        elif ext == "docx":
+        elif header.startswith(b"PK") or ext == "docx":
             doc = docx.Document(file_path)
-            for paragraph in doc.paragraphs:
-                if paragraph.text:
-                    text += paragraph.text + "\n"
-            for table in doc.tables:
-                for row in table.rows:
-                    for cell in row.cells:
-                        if cell.text:
-                            text += cell.text + "\n"
+            lines = []
+            for section in doc.sections:
+                _extract_docx_part_text(section.header, lines, extra_emails)
+                _extract_docx_part_text(section.first_page_header, lines, extra_emails)
+            _extract_docx_part_text(doc, lines, extra_emails)
+            for section in doc.sections:
+                _extract_docx_part_text(section.footer, lines, extra_emails)
+            text = "\n".join(lines)
             del doc
-        elif ext in ["txt", "doc"]:
+        elif ext == "doc":
+            if header.startswith(b"\xd0\xcf\x11\xe0"):
+                text = _extract_legacy_doc_text(file_path)
+            else:
+                with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
+                    text = f.read()
+        elif ext == "txt":
             with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
                 text = f.read()
     except Exception as e:
         print(f"[WARNING] Error reading {file_path}: {e}")
     finally:
         gc.collect()
+
+    if extra_emails:
+        unique_addrs = [e for e in dict.fromkeys(extra_emails) if e not in text]
+        if unique_addrs:
+            text = "Email: " + " ".join(unique_addrs) + "\n" + text
+
     return preprocess_resume_text(text)
 
 def infer_name_from_email_or_filename(email: str = "", filename: str = "") -> str:
@@ -222,36 +363,189 @@ def infer_name_from_email_or_filename(email: str = "", filename: str = "") -> st
 
     return "Candidate"
 
-def extract_top_of_page_name(text: str) -> str:
-    """Extract candidate name strictly from the top 5 lines of the resume text."""
+EMAIL_GLUED_SUFFIX_RE = re.compile(
+    r'(\.(?:com|org|net|edu|gov|io|co|in|uk|ae|sa|us|ca|de|au))(?:phone|mobile|mob|tel|email|linkedin|github|location|address|resume|cv|contact).*$',
+    re.IGNORECASE,
+)
+
+
+def extract_email_from_text(text: str) -> str:
+    """Extract the cleanest email address from resume text, handling spaced or glued PDF glyphs."""
+    if not text:
+        return ""
+
+    # Normalize obfuscated '[at]' / '(at)' and PDF spacing around '@' and '.'
+    normalized = ZERO_WIDTH_RE.sub("", text)
+    normalized = re.sub(r'\s*(?:\[at\]|\(at\))\s*', '@', normalized, flags=re.IGNORECASE)
+    normalized = re.sub(r'mailto:\s*', '', normalized, flags=re.IGNORECASE)
+    normalized = re.sub(r'\s*@\s*', '@', normalized)
+    normalized = re.sub(r'(@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*)\s*\.\s*([a-zA-Z]{2,10})', r'\1.\2', normalized)
+
+    candidates = EMAIL_REGEX.findall(normalized)
+    if not candidates:
+        return ""
+
+    cleaned_candidates = []
+    for raw_email in candidates:
+        addr = EMAIL_GLUED_SUFFIX_RE.sub(r'\1', raw_email.strip().rstrip('.,;:)>'))
+        if EMAIL_REGEX.fullmatch(addr):
+            cleaned_candidates.append(addr)
+
+    for addr in cleaned_candidates:
+        lower = addr.lower()
+        if not any(skip in lower for skip in ("noreply@", "no-reply@", "example.com", "yourname@")):
+            return addr
+    return cleaned_candidates[0] if cleaned_candidates else ""
+
+
+def _is_valid_phone(raw_phone: str) -> bool:
+    digits = re.sub(r'\D', '', raw_phone)
+    if not (8 <= len(digits) <= 15):
+        return False
+    # Reject year ranges like 2019-2024 or 01/2020-05/2023
+    if re.fullmatch(r'(?:19|20)\d{2}[-/\s]+(?:19|20)\d{2}', raw_phone.strip()):
+        return False
+    return True
+
+
+def extract_phone_from_text(text: str) -> str:
+    """Extract candidate phone number prioritizing contact headers while rejecting year ranges."""
+    if not text:
+        return ""
+
+    labeled_re = re.compile(
+        r'(?:phone|mobile|mob|tel|cell|contact|whatsapp|ph)\s*[:#\-]?\s*([+\d][\d\s().\-]{7,22}\d)',
+        re.IGNORECASE,
+    )
+    for m in labeled_re.finditer(text):
+        cand = m.group(1).strip()
+        if _is_valid_phone(cand):
+            return cand
+
+    lines = [l.strip() for l in text.splitlines() if l.strip()]
+    top_block = "\n".join(lines[:25])
+    for block in (top_block, text):
+        for m in PHONE_REGEX.finditer(block):
+            cand = m.group(0).strip()
+            if _is_valid_phone(cand):
+                return cand
+    return ""
+
+
+def _is_valid_location_candidate(loc_clean: str) -> bool:
+    if not loc_clean or len(loc_clean) < 2 or len(loc_clean) > 70:
+        return False
+    if "@" in loc_clean or "http" in loc_clean or "www." in loc_clean:
+        return False
+
+    words = [w.lower().strip(',.()-') for w in re.split(r'[\s,/\-]+', loc_clean) if w.strip(',.()-')]
+    if not words or len(words) > 6:
+        return False
+
+    for w in words:
+        if w in INVALID_LOC_KEYWORDS or w in LOCATION_SKILLS_KEYWORDS or w in SKILLS_DATABASE:
+            return False
+
+    # Check multi-word indicators, single city/country words, or explicit ", ST" state code
+    loc_lower = f" {' '.join(words)} "
+    has_named_indicator = any(f" {ind} " in loc_lower for ind in LOCATION_SINGLE_INDICATORS)
+    has_state_code = bool(re.search(r',\s*(' + '|'.join(sorted(US_STATE_CODES)) + r')\b', loc_clean.upper()))
+    return has_named_indicator or has_state_code
+
+
+def _format_location(loc_clean: str) -> str:
+    formatted_parts = []
+    upper_acronyms = {'USA', 'US', 'UK', 'UAE', 'KSA'} | US_STATE_CODES
+    for token in loc_clean.split():
+        clean_tok = token.strip(',')
+        suffix = ',' if token.endswith(',') else ''
+        if clean_tok.upper() in upper_acronyms:
+            formatted_parts.append(clean_tok.upper() + suffix)
+        else:
+            formatted_parts.append(clean_tok.title() + suffix)
+    return " ".join(formatted_parts).strip(', ').strip()
+
+
+def extract_location_from_text(text: str) -> str:
+    """Extract physical city/state/country from headers, labeled lines, or structured patterns."""
     if not text:
         return ""
 
     clean_text = preprocess_resume_text(text)
-    lines = [l.strip() for l in clean_text.split("\n") if l.strip()][:6]
+    lines = [l.strip() for l in clean_text.split("\n") if l.strip()]
+
+    # 1. Explicit Location / Address labels anywhere in the document (prioritizing top lines)
+    label_re = re.compile(
+        r'(?:current\s+location|work\s+location|location|residence|based\s+(?:in|at)|address|city|place)\s*[:\-–]\s*([^\n|•]{2,65})',
+        re.IGNORECASE,
+    )
+    for m in label_re.finditer(clean_text):
+        raw_seg = re.split(
+            r'\s*(?:[|•\t]|(?:email|e-mail|phone|mob|mobile|tel|dob|visa|nationality)\s*[:\-])',
+            m.group(1),
+            flags=re.IGNORECASE,
+        )[0].strip(' ,.-')
+        raw_seg = re.sub(r'[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}.*$', '', raw_seg).strip(' ,.-')
+        if _is_valid_location_candidate(raw_seg):
+            return _format_location(raw_seg)
+
+    # 2. Structured "City, ST" or "City, Country/State" across top 30 lines, then full text
+    top_text = "\n".join(lines[:30])
+    city_state_re = re.compile(
+        r'\b([A-Za-z]{2,}(?:\s+[A-Za-z]{2,}){0,2},\s*(?:[A-Z]{2}|[A-Za-z]{3,}(?:\s+[A-Za-z]{2,}){0,2}))\b'
+    )
+    for block in (top_text, clean_text):
+        for m in city_state_re.finditer(block):
+            cand = re.sub(r'^[A-Z][a-z]+\s+[A-Z][a-z]+(?=[A-Z])', '', m.group(1).strip()).strip(' ,.-')
+            if _is_valid_location_candidate(cand):
+                return _format_location(cand)
+
+    # 3. Top contact header lines split by separators ("|", "-", "/") containing known city/country
+    for line in lines[:20]:
+        for seg in re.split(r'\s*[|/\t]\s*|\s+-\s+', line):
+            seg_clean = re.sub(r'\b\d{5,6}\b', '', seg).strip(' ,.-')
+            if _is_valid_location_candidate(seg_clean):
+                return _format_location(seg_clean)
+
+    return ""
+
+
+def extract_top_of_page_name(text: str) -> str:
+    """Extract candidate name strictly from the top lines of the resume text."""
+    if not text:
+        return ""
+
+    clean_text = preprocess_resume_text(text)
+    lines = [l.strip() for l in clean_text.split("\n") if l.strip()][:8]
 
     for line in lines:
-        if "@" in line or "http" in line or "www." in line or re.search(r'\d{5,}', line):
+        # Split combined contact header lines ("John Doe | john@example.com | +91...")
+        head = re.split(r'\s*[|•\t]\s*', line)[0].strip()
+        head = re.sub(r'[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}.*$', '', head).strip()
+        head = re.sub(r'https?://\S+|www\.\S+', '', head, flags=re.IGNORECASE).strip()
+        head = re.sub(r'(?:\+|\b)(?:[0-9]{1,4}[-.\s]?)?\(?[0-9]{2,4}\)?[-.\s]?[0-9]{3,4}[-.\s]?[0-9]{3,4}.*$', '', head).strip()
+        if not head:
             continue
 
-        line_lower = line.lower()
+        line_lower = head.lower()
         if any(pat in line_lower for pat in REJECT_NAME_HEADER_PATTERNS):
             continue
 
         if any(h in line_lower for h in ["summary", "experience", "education", "skills", "profile", "contact", "objective", "responsibilities"]):
             continue
 
-        clean_line = re.sub(r'^(?:name|candidate|applicant|fullName)\s*[:\-]?\s*', '', line, flags=re.IGNORECASE).strip()
+        clean_line = re.sub(r'^(?:name|candidate|applicant|fullName)\s*[:\-]?\s*', '', head, flags=re.IGNORECASE).strip()
         clean_line = re.sub(r'\s+\d+\+?\s*(?:years?|yrs?|exp|experience)\b.*$', '', clean_line, flags=re.IGNORECASE).strip()
-        clean_line = re.sub(r'\s+\b(?:Java|Tech|AWS|Microservices|Python|Golang|React|Node|Full\s*stack|Developer|Engineer|Architect|Lead|Manager|Consultant|Sr|Senior|Jr|Junior)\b.*$', '', clean_line, flags=re.IGNORECASE).strip()
+        clean_line = re.sub(r'\s+\b(?:Java|Tech|AWS|Microservices|Python|Golang|React|Node|SAP|Ariba|Full\s*stack|Developer|Engineer|Architect|Lead|Manager|Consultant|Sr|Senior|Jr|Junior)\b.*$', '', clean_line, flags=re.IGNORECASE).strip()
 
-        candidate_name = re.sub(r'[^a-zA-Z\s.-]', '', clean_line).strip()
+        candidate_name = re.sub(r'[^a-zA-Z\s.-]', '', clean_line).strip(' .,-')
         words = [w for w in candidate_name.split() if w]
 
-        if 2 <= len(words) <= 5 and len(candidate_name) <= 45:
-            job_word_cnt = sum(1 for w in words if w.lower() in JOB_TITLE_KEYWORDS)
-            if job_word_cnt == 0 or (job_word_cnt < len(words) / 2):
-                return candidate_name.title()
+        if 2 <= len(words) <= 4 and len(candidate_name) <= 45:
+            if not _is_valid_location_candidate(candidate_name):
+                job_word_cnt = sum(1 for w in words if w.lower() in JOB_TITLE_KEYWORDS)
+                if job_word_cnt == 0 or (job_word_cnt < len(words) / 2):
+                    return candidate_name.title()
 
     return ""
 
@@ -290,34 +584,15 @@ def clean_candidate_name(raw_name: str, filename: str = "", email: str = "", raw
     return infer_name_from_email_or_filename(email, filename)
 
 def clean_candidate_location(raw_loc: str, text: str = "") -> str:
-    if not raw_loc or not isinstance(raw_loc, str):
-        return ""
+    if raw_loc and isinstance(raw_loc, str):
+        loc_clean = raw_loc.strip()
+        loc_clean = re.sub(r'^[A-Z][a-z]+\s+[A-Z][a-z]+(?=[A-Z])', '', loc_clean).strip()
+        loc_clean = re.sub(r'^St,\s*', '', loc_clean).strip(' ,.-')
+        if _is_valid_location_candidate(loc_clean):
+            return _format_location(loc_clean)
 
-    loc_clean = raw_loc.strip()
-
-    # Extract location if candidate name leaked into location string (e.g. "Shankar Ramesh NagvekarDublin, California")
-    loc_match = re.search(r'\b([A-Z][a-zA-Z\s]+,?\s*(?:California|CA|Texas|TX|Virginia|VA|Illinois|IL|New York|NY|Florida|FL|Georgia|GA|Washington|WA|Maryland|MD|United States|USA|India|UK))\b', loc_clean, re.IGNORECASE)
-    if loc_match:
-        matched_loc = loc_match.group(1).strip()
-        matched_loc = re.sub(r'^[A-Z][a-z]+\s+[A-Z][a-z]+\s+(?=[A-Z])', '', matched_loc).strip()
-        loc_clean = matched_loc
-
-    loc_lower = loc_clean.lower()
-
-    # Reject if ANY word in location matches a tech skill or invalid keyword
-    words = [w.lower().strip(',.()') for w in re.split(r'[\s,]+', loc_clean) if w]
-    for w in words:
-        if w in INVALID_LOC_KEYWORDS or w in LOCATION_SKILLS_KEYWORDS or w in SKILLS_DATABASE:
-            return ""
-
-    # Check for valid location indicator
-    has_loc = any(ind in loc_lower for ind in LOCATION_INDICATORS)
-    if not has_loc:
-        return ""
-
-    loc_clean = re.sub(r'^[A-Z][a-z]+\s+[A-Z][a-z]+(?=[A-Z])', '', loc_clean).strip()
-    loc_clean = re.sub(r'^St,\s*', '', loc_clean).strip()
-    return loc_clean.title()
+    # Always fall back to scanning raw resume text if raw_loc was missing or noisy
+    return extract_location_from_text(text) if text else ""
 
 def extract_technology_title(text: str = "", filename: str = "", skills: list = None) -> str:
     # 1. Search top 25 lines of text for explicit job titles
@@ -357,6 +632,8 @@ def extract_technology_title(text: str = "", filename: str = "", skills: list = 
     # 3. Deduce Title from core tech stack
     skills_lower = [str(s).lower() for s in (skills or []) if s]
     
+    has_sap_ariba = any(s in ['sap ariba', 'ariba'] for s in skills_lower)
+    has_sap = any(s == 'sap' or s.startswith('sap ') or s == 's/4hana' for s in skills_lower)
     has_java = any('java' in s for s in skills_lower)
     has_go = any(s in ['go', 'golang'] for s in skills_lower)
     has_python = any('python' in s for s in skills_lower)
@@ -366,7 +643,11 @@ def extract_technology_title(text: str = "", filename: str = "", skills: list = 
     has_data = any(s in ['spark', 'snowflake', 'hadoop', 'kafka', 'etl'] for s in skills_lower)
     has_ai = any(s in ['machine learning', 'deep learning', 'llm', 'nlp', 'ai'] for s in skills_lower)
 
-    if has_java and has_cloud:
+    if has_sap_ariba:
+        return "SAP Ariba Consultant"
+    elif has_sap:
+        return "SAP Consultant"
+    elif has_java and has_cloud:
         return "Senior Java / Cloud Developer"
     elif has_java:
         return "Senior Java Developer"
@@ -595,12 +876,10 @@ def extract_rule_based_details(text: str, filename: str = "") -> dict:
     lines = [line.strip() for line in text.split("\n") if line.strip()]
 
     # 1. Email
-    email_match = EMAIL_REGEX.search(text)
-    email = email_match.group(0) if email_match else ""
+    email = extract_email_from_text(text)
 
     # 2. Phone
-    phone_match = PHONE_REGEX.search(text)
-    phone = phone_match.group(0) if phone_match else ""
+    phone = extract_phone_from_text(text)
 
     # 3. Links
     linkedin_match = LINKEDIN_REGEX.search(text)
@@ -652,10 +931,7 @@ def extract_rule_based_details(text: str, filename: str = "") -> dict:
                 certifications.append(line.strip())
 
     # 9. Location
-    location = ""
-    loc_match = re.search(r'\b([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*,\s*[A-Z][a-z]+)\b', text)
-    if loc_match:
-        location = clean_candidate_location(loc_match.group(0), text)
+    location = extract_location_from_text(text)
 
     return {
         "name": candidate_name,
@@ -682,13 +958,11 @@ def parse_resume_content(text: str, filename: str = "") -> dict:
     llm_res = parse_resume_with_llm(text)
 
     if llm_res and isinstance(llm_res, dict):
-        name = clean_candidate_name(llm_res.get("name") or rule_res["name"], filename, llm_res.get("email") or rule_res["email"], text)
-        email = llm_res.get("email") or rule_res["email"]
+        email = extract_email_from_text(llm_res.get("email") or "") or rule_res["email"]
+        name = clean_candidate_name(llm_res.get("name") or rule_res["name"], filename, email, text)
         phone = llm_res.get("phone") or rule_res["phone"]
         raw_loc = llm_res.get("location") or rule_res["location"]
-        location = clean_candidate_location(raw_loc, text)
-        if not location and rule_res["location"]:
-            location = rule_res["location"]
+        location = clean_candidate_location(raw_loc, text) or rule_res["location"]
 
         comp_skills = extract_all_skills_comprehensively(text)
         skills = list(dict.fromkeys((llm_res.get("skills") or []) + comp_skills + rule_res["skills"]))
