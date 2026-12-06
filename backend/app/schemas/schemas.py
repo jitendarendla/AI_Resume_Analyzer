@@ -63,6 +63,7 @@ class CandidateResponse(BaseModel):
     github: str
     projects: List[str]
     file_name: str
+    raw_text: Optional[str] = ""
     created_at: datetime
     match: Optional[CandidateMatchSchema] = None
 

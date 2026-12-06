@@ -70,7 +70,7 @@ TECH_CASING = {
     "erp": "ERP", "p2p": "P2P", "slp": "SLP", "dbt": "dbt"
 }
 
-ZERO_WIDTH_RE = re.compile(r'[\u200b-\u200d\ufeff\xad]')
+ZERO_WIDTH_RE = re.compile(r'[\u200b-\u200d\ufeff\xad\ue000-\uf8ff]')
 
 def preprocess_resume_text(text: str) -> str:
     if not text:
@@ -130,13 +130,20 @@ LOCATION_SKILLS_KEYWORDS = {
 }
 
 LOCATION_INDICATORS = {
-    # North America
+    # North America (all 50 US states + major cities)
     'usa', 'us', 'united states', 'canada', 'mexico',
-    'chicago', 'richmond', 'virginia', 'texas', 'missouri', 'california', 'new york',
-    'new jersey', 'georgia', 'florida', 'washington', 'maryland', 'illinois', 'pennsylvania',
-    'massachusetts', 'north carolina', 'ohio', 'michigan', 'colorado', 'arizona', 'oregon',
-    'mckinney', 'austin', 'dallas', 'houston', 'san jose', 'san francisco', 'seattle',
-    'panama city beach', 'panama city', 'orlando', 'tampa', 'miami', 'atlanta', 'boston',
+    'alabama', 'alaska', 'arizona', 'arkansas', 'california', 'colorado', 'connecticut', 'delaware',
+    'florida', 'georgia', 'hawaii', 'idaho', 'illinois', 'indiana', 'iowa', 'kansas', 'kentucky',
+    'louisiana', 'maine', 'maryland', 'massachusetts', 'michigan', 'minnesota', 'mississippi',
+    'missouri', 'montana', 'nebraska', 'nevada', 'new hampshire', 'new jersey', 'new mexico',
+    'new york', 'north carolina', 'north dakota', 'ohio', 'oklahoma', 'oregon', 'pennsylvania',
+    'rhode island', 'south carolina', 'south dakota', 'tennessee', 'texas', 'utah', 'vermont',
+    'virginia', 'washington', 'west virginia', 'wisconsin', 'wyoming',
+    'chicago', 'richmond', 'mckinney', 'austin', 'dallas', 'houston', 'san jose', 'san francisco',
+    'seattle', 'panama city beach', 'panama city', 'orlando', 'tampa', 'clearwater', 'miami',
+    'atlanta', 'boston', 'charlotte', 'raleigh', 'denver', 'phoenix', 'portland', 'philadelphia',
+    'nashville', 'minneapolis', 'detroit', 'columbus', 'indianapolis', 'jacksonville', 'san diego',
+    'los angeles', 'sacramento', 'baltimore', 'st. louis', 'st louis', 'st. petersburg', 'kansas city',
     'toronto', 'vancouver', 'montreal', 'ottawa', 'calgary', 'edmonton',
     'tx', 'va', 'il', 'mo', 'ca', 'ny', 'nj', 'ga', 'fl', 'wa', 'md', 'nc', 'ma', 'pa', 'oh', 'mi', 'co', 'az', 'or',
     
@@ -295,7 +302,7 @@ def extract_text_from_file(file_path: str) -> str:
         if header.startswith(b"%PDF") or (ext == "pdf" and not header.startswith(b"PK")):
             doc = fitz.open(file_path)
             for page in doc[:6]:  # Read first 6 pages max for fast throughput
-                text += page.get_text("text") + "\n"
+                text += page.get_text("text", sort=True) + "\n"
                 try:
                     for link in page.get_links() or []:
                         uri = str(link.get("uri") or "").strip()
@@ -374,10 +381,11 @@ def extract_email_from_text(text: str) -> str:
     if not text:
         return ""
 
-    # Normalize obfuscated '[at]' / '(at)' and PDF spacing around '@' and '.'
-    normalized = ZERO_WIDTH_RE.sub("", text)
+    # Normalize obfuscated '[at]' / '(at)', wrapped newlines after '@', and PDF spacing
+    normalized = ZERO_WIDTH_RE.sub(" ", text)
     normalized = re.sub(r'\s*(?:\[at\]|\(at\))\s*', '@', normalized, flags=re.IGNORECASE)
     normalized = re.sub(r'mailto:\s*', '', normalized, flags=re.IGNORECASE)
+    normalized = re.sub(r'\s*@\s*\r?\n\s*', '@', normalized)
     normalized = re.sub(r'\s*@\s*', '@', normalized)
     normalized = re.sub(r'(@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*)\s*\.\s*([a-zA-Z]{2,10})', r'\1.\2', normalized)
 
@@ -446,10 +454,14 @@ def _is_valid_location_candidate(loc_clean: str) -> bool:
         if w in INVALID_LOC_KEYWORDS or w in LOCATION_SKILLS_KEYWORDS or w in SKILLS_DATABASE:
             return False
 
-    # Check multi-word indicators, single city/country words, or explicit ", ST" state code
+    # Check multi-word indicators, single city/country words, ", ST", or "City ST 12345"
     loc_lower = f" {' '.join(words)} "
     has_named_indicator = any(f" {ind} " in loc_lower for ind in LOCATION_SINGLE_INDICATORS)
-    has_state_code = bool(re.search(r',\s*(' + '|'.join(sorted(US_STATE_CODES)) + r')\b', loc_clean.upper()))
+    state_alt = '|'.join(sorted(US_STATE_CODES))
+    has_state_code = bool(
+        re.search(rf',\s*({state_alt})\b', loc_clean.upper())
+        or re.search(rf'\b[A-Za-z.\-]{{2,}}(?:\s+[A-Za-z.\-]{{2,}}){{0,2}}\s+({state_alt})\s+\d{{5}}(?:-\d{{4}})?$', loc_clean)
+    )
     return has_named_indicator or has_state_code
 
 
@@ -484,21 +496,28 @@ def extract_location_from_text(text: str) -> str:
             r'\s*(?:[|•\t]|(?:email|e-mail|phone|mob|mobile|tel|dob|visa|nationality)\s*[:\-])',
             m.group(1),
             flags=re.IGNORECASE,
-        )[0].strip(' ,.-')
+        )[0]
+        raw_seg = re.sub(r'\((?:remote|hybrid|onsite|relocate|open to relocate)\)', '', raw_seg, flags=re.IGNORECASE)
+        raw_seg = re.sub(r'\b\d{5,6}(?:-\d{4})?\b', '', raw_seg)
         raw_seg = re.sub(r'[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}.*$', '', raw_seg).strip(' ,.-')
         if _is_valid_location_candidate(raw_seg):
             return _format_location(raw_seg)
 
-    # 2. Structured "City, ST" or "City, Country/State" across top 30 lines, then full text
+    # 2. Structured "City, ST" / "City, ST ZIP" / "City, Country/State" across top 30 lines, then full text
     top_text = "\n".join(lines[:30])
     city_state_re = re.compile(
-        r'\b([A-Za-z]{2,}(?:\s+[A-Za-z]{2,}){0,2},\s*(?:[A-Z]{2}|[A-Za-z]{3,}(?:\s+[A-Za-z]{2,}){0,2}))\b'
+        r'\b([A-Za-z.\-]{2,}(?:\s+[A-Za-z.\-]{2,}){0,2},\s*(?:[A-Z]{2}|[A-Za-z]{3,}(?:\s+[A-Za-z]{2,}){0,2}))(?:\s+\d{5,6}(?:-\d{4})?)?\b'
+    )
+    state_alt = '|'.join(sorted(US_STATE_CODES))
+    no_comma_state_re = re.compile(
+        rf'\b([A-Z][a-zA-Z.\-]{{2,}}(?:\s+[A-Z][a-zA-Z.\-]{{2,}}){{0,2}}\s+(?:{state_alt})\s+\d{{5}}(?:-\d{{4}})?)\b'
     )
     for block in (top_text, clean_text):
-        for m in city_state_re.finditer(block):
-            cand = re.sub(r'^[A-Z][a-z]+\s+[A-Z][a-z]+(?=[A-Z])', '', m.group(1).strip()).strip(' ,.-')
-            if _is_valid_location_candidate(cand):
-                return _format_location(cand)
+        for pat in (city_state_re, no_comma_state_re):
+            for m in pat.finditer(block):
+                cand = re.sub(r'^[A-Z][a-z]+\s+[A-Z][a-z]+(?=[A-Z])', '', m.group(1).strip()).strip(' ,.-')
+                if _is_valid_location_candidate(cand):
+                    return _format_location(cand)
 
     # 3. Top contact header lines split by separators ("|", "-", "/") containing known city/country
     for line in lines[:20]:
@@ -535,6 +554,8 @@ def extract_top_of_page_name(text: str) -> str:
             continue
 
         clean_line = re.sub(r'^(?:name|candidate|applicant|fullName)\s*[:\-]?\s*', '', head, flags=re.IGNORECASE).strip()
+        clean_line = re.sub(r'\s*\((?:US\s*Citizen|Green\s*Card|GC|H1B|OPT|CPT|EAD|Remote)[^)]*\)', '', clean_line, flags=re.IGNORECASE).strip()
+        clean_line = re.sub(r',\s*(?:PMP|CSM|CISSP|AWS|MBA|Ph\.?D\.?)\b.*$', '', clean_line, flags=re.IGNORECASE).strip()
         clean_line = re.sub(r'\s+\d+\+?\s*(?:years?|yrs?|exp|experience)\b.*$', '', clean_line, flags=re.IGNORECASE).strip()
         clean_line = re.sub(r'\s+\b(?:Java|Tech|AWS|Microservices|Python|Golang|React|Node|SAP|Ariba|Full\s*stack|Developer|Engineer|Architect|Lead|Manager|Consultant|Sr|Senior|Jr|Junior)\b.*$', '', clean_line, flags=re.IGNORECASE).strip()
 

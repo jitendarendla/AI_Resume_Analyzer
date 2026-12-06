@@ -154,3 +154,45 @@ def test_docx_header_extraction_recovers_contact_and_location(tmp_path):
     finally:
         if os.path.exists(xlsx_path):
             os.remove(xlsx_path)
+
+
+def test_source_text_and_wrapped_email_and_us_locations():
+    from app.schemas.schemas import CandidateResponse
+    from datetime import datetime, timezone
+
+    raw = """ANDREW E. SWEETING (US Citizen)
+\uf0e0andrew.sweeting@
+gmail.com | +1 (727) 555-0144 | Clearwater, FL 33755
+Senior Systems Engineer IN Cloud Infrastructure
+"""
+    parsed = parse_resume_content(raw, "Andrew_Sweeting_Resume__.pdf")
+    assert parsed["name"] == "Andrew E. Sweeting"
+    assert parsed["email"] == "andrew.sweeting@gmail.com"
+    assert parsed["location"] == "Clearwater, FL"
+
+    assert extract_location_from_text("Tampa FL 33602") == "Tampa FL 33602"
+    assert extract_location_from_text("St. Louis, MO | Java Developer") == "St. Louis, MO"
+    assert extract_location_from_text("Nashville, Tennessee") == "Nashville, Tennessee"
+    assert extract_location_from_text("Dallas-Fort Worth, TX") == "Dallas-Fort Worth, TX"
+
+    # CandidateResponse must include raw_text for the Source text modal tab
+    resp = CandidateResponse(
+        id="cand-1",
+        session_id="sess-1",
+        name=parsed["name"],
+        email=parsed["email"],
+        phone=parsed["phone"],
+        location=parsed["location"],
+        technology_title="Senior Systems Engineer",
+        skills=parsed["skills"],
+        education=parsed["education"],
+        experience_years=parsed["experience_years"],
+        certifications=[],
+        linkedin="",
+        github="",
+        projects=[],
+        file_name="Andrew_Sweeting_Resume__.pdf",
+        raw_text=raw,
+        created_at=datetime.now(timezone.utc),
+    )
+    assert "andrew.sweeting@" in resp.raw_text
