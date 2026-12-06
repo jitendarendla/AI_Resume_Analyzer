@@ -17,6 +17,7 @@ import {
   X,
   ChevronDown,
   User,
+  Home,
 } from 'lucide-react';
 
 export default function Navbar() {
@@ -91,7 +92,21 @@ export default function Navbar() {
 
         <div className="flex items-center gap-3">
           {isAuthed && user ? (
-            <div className="relative">
+            <>
+              <Link
+                href="/home"
+                aria-label="Home page"
+                title="Home"
+                className={`h-9 w-9 rounded-lg border flex items-center justify-center transition-colors duration-150 ${
+                  pathname === '/' || pathname === '/home'
+                    ? 'bg-[#f4f4f5] border-[rgba(23,23,23,0.16)] text-[#171717]'
+                    : 'bg-white border-[rgba(23,23,23,0.12)] hover:bg-[#f4f4f5] text-[#525252] hover:text-[#171717]'
+                }`}
+              >
+                <Home className="w-4 h-4" strokeWidth={1.5} />
+              </Link>
+
+              <div className="relative">
               <button
                 type="button"
                 onClick={() => setMenuOpen((v) => !v)}
@@ -149,7 +164,8 @@ export default function Navbar() {
                   </button>
                 </div>
               )}
-            </div>
+              </div>
+            </>
           ) : (
             <div className="flex items-center gap-3">
               <Link
