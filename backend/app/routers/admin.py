@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import text
 
 from app.core.database import get_db, engine
-from app.core.dependencies import get_current_admin
+from app.core.dependencies import get_current_admin, is_admin_email
 from app.core.config import settings
 from app.models.models import Recruiter, AuditLog, UploadSession, Candidate, UploadHistory, SystemSetting
 from app.schemas.schemas import AuditLogResponse
@@ -41,7 +41,7 @@ def list_all_recruiters(admin: Recruiter = Depends(get_current_admin), db: Sessi
             "name": r.name,
             "email": r.email,
             "company": r.company,
-            "is_admin": r.is_admin,
+            "is_admin": is_admin_email(r.email),
             "created_at": r.created_at,
             "upload_sessions": upload_count,
             "total_candidates": candidate_count

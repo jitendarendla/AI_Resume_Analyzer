@@ -72,6 +72,9 @@ class Settings(BaseSettings):
     GOOGLE_CLIENT_ID: str = os.getenv("GOOGLE_CLIENT_ID", "")
     GOOGLE_CLIENT_SECRET: str = os.getenv("GOOGLE_CLIENT_SECRET", "")
 
+    # Authorized Admin Account(s)
+    ADMIN_EMAIL: str = os.getenv("ADMIN_EMAIL", "jitendarendla@gmail.com")
+
     class Config:
         case_sensitive = True
         env_file = ".env"

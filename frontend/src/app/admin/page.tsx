@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Navbar from '@/components/layout/Navbar';
 import FloatingDock from '@/components/layout/FloatingDock';
+import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
 import { formatLocalDateTime } from '@/lib/dateUtils';
 import {
@@ -60,6 +61,7 @@ interface SystemStats {
 
 export default function AdminDashboardPage() {
   const router = useRouter();
+  const { user, isLoading: authLoading } = useAuth();
   const [activeTab, setActiveTab] = useState<
     'health' | 'cors' | 'maintenance' | 'recruiters' | 'audit'
   >('health');
@@ -91,6 +93,12 @@ export default function AdminDashboardPage() {
       return;
     }
 
+    if (!user?.is_admin || user?.email?.trim().toLowerCase() !== 'jitendarendla@gmail.com') {
+      setError('Administrator privileges are required to view server controls.');
+      setLoading(false);
+      return;
+    }
+
     try {
       const [healthRes, corsRes, statsRes, recRes, logsRes] = await Promise.all([
         api.get('/api/admin/server-health'),
@@ -117,8 +125,10 @@ export default function AdminDashboardPage() {
   };
 
   useEffect(() => {
-    fetchAdminData();
-  }, []);
+    if (!authLoading) {
+      fetchAdminData();
+    }
+  }, [authLoading, user]);
 
   const handleAddDomain = () => {
     if (!newCorsDomain.trim()) return;

@@ -89,3 +89,82 @@ def test_google_oauth_rejects_audience_mismatch(monkeypatch):
         res = client.post("/api/auth/google", json={"credential": "mock-credential"})
 
     assert res.status_code == 401
+
+
+def test_only_authorized_email_receives_admin_access(monkeypatch):
+    from app.core.database import SessionLocal
+    from app.models.models import Recruiter
+    from app.core.security import create_access_token
+
+    monkeypatch.setattr(settings, "ADMIN_EMAIL", "jitendarendla@gmail.com")
+    monkeypatch.setattr(settings, "GOOGLE_CLIENT_ID", "test-google-client-id")
+    monkeypatch.setattr(settings, "GOOGLE_CLIENT_SECRET", "test-google-client-secret")
+
+    # 1. Non-admin user cannot access any /api/admin/* endpoint even if DB flag is tampered
+    non_admin_email = f"nonadmin.{uuid.uuid4().hex[:8]}@example.com"
+    client.post(
+        "/api/auth/register",
+        json={
+            "name": "Regular Recruiter",
+            "email": non_admin_email,
+            "company": "Hiring Co",
+            "password": "Password123!",
+        },
+    )
+    login_res = client.post(
+        "/api/auth/login",
+        json={"email": non_admin_email, "password": "Password123!"},
+    )
+    assert login_res.status_code == 200
+    assert login_res.json()["is_admin"] is False
+    non_admin_token = login_res.json()["access_token"]
+
+    db = SessionLocal()
+    try:
+        rec = db.query(Recruiter).filter(Recruiter.email == non_admin_email).first()
+        assert rec is not None
+        rec.is_admin = True
+        db.commit()
+    finally:
+        db.close()
+
+    headers = {"Authorization": f"Bearer {non_admin_token}"}
+    for endpoint in [
+        "/api/admin/system-stats",
+        "/api/admin/recruiters",
+        "/api/admin/audit-logs",
+        "/api/admin/server-health",
+        "/api/admin/cors-config",
+    ]:
+        assert client.get(endpoint, headers=headers).status_code == 403
+
+    me_res = client.get("/api/auth/me", headers=headers)
+    assert me_res.status_code == 200
+    assert me_res.json()["is_admin"] is False
+
+    # 2. Authorized admin email receives admin access
+    with patch(
+        "app.routers.auth._google_http_json",
+        side_effect=[
+            {"id_token": "admin-id-token"},
+            {
+                "aud": "test-google-client-id",
+                "email": "jitendarendla@gmail.com",
+                "email_verified": "true",
+                "name": "Jitendar Endla",
+            },
+        ],
+    ):
+        admin_login = client.post(
+            "/api/auth/google",
+            json={"code": "mock-admin-code", "redirect_uri": "postmessage"},
+        )
+
+    assert admin_login.status_code == 200
+    assert admin_login.json()["is_admin"] is True
+    admin_token = admin_login.json()["access_token"]
+    admin_res = client.get(
+        "/api/admin/system-stats",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert admin_res.status_code == 200

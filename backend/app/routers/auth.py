@@ -14,7 +14,7 @@ from app.core.security import (
     decode_token,
     revoke_token,
 )
-from app.core.dependencies import get_current_recruiter
+from app.core.dependencies import get_current_recruiter, is_admin_email, sync_recruiter_admin_role
 from app.models.models import Recruiter, AuditLog, OTP, RevokedToken
 from app.schemas.schemas import (
     RecruiterRegister,
@@ -68,8 +68,7 @@ def register_recruiter(request: Request, data: RecruiterRegister, db: Session = 
             detail="Recruiter email already registered."
         )
 
-    total_users = db.query(Recruiter).count()
-    is_admin = True if total_users == 0 else False
+    is_admin = is_admin_email(normalized_email)
 
     hashed_pw = get_password_hash(data.password)
     new_recruiter = Recruiter(
@@ -104,6 +103,8 @@ def login_recruiter(request: Request, data: RecruiterLogin, db: Session = Depend
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password."
         )
+
+    sync_recruiter_admin_role(recruiter, db)
 
     access_token = create_access_token(data={"sub": recruiter.id})
     refresh_token = create_refresh_token(data={"sub": recruiter.id})
@@ -259,19 +260,19 @@ def google_oauth_login(
     )
 
     if not recruiter:
-        total_users = db.query(Recruiter).count()
         recruiter = Recruiter(
             name=profile["name"],
             email=profile["email"],
             company=(body.company or "Recruitment Agency").strip() or "Recruitment Agency",
             password_hash=get_password_hash(secrets.token_urlsafe(32)),
-            is_admin=(total_users == 0),
+            is_admin=is_admin_email(profile["email"]),
         )
         db.add(recruiter)
         db.commit()
         db.refresh(recruiter)
         audit_action = "Recruiter Account Registered via Google"
     else:
+        sync_recruiter_admin_role(recruiter, db)
         audit_action = "Recruiter Logged In via Google"
 
     access_token = create_access_token(data={"sub": recruiter.id})

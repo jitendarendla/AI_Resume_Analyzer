@@ -37,7 +37,10 @@ export default function Navbar() {
     { name: 'History', href: '/history', icon: History },
   ];
 
-  if (mounted && user?.is_admin) {
+  const isAuthorizedAdmin =
+    Boolean(user?.is_admin) && user?.email?.trim().toLowerCase() === 'jitendarendla@gmail.com';
+
+  if (mounted && isAuthorizedAdmin) {
     navItems.push({ name: 'Server', href: '/admin', icon: Server });
   }
 
