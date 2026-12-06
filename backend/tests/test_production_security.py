@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 # Add backend directory to path
-sys.path.insert(0, os.path.dirname(__file__))
+sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 from app.main import app
 from app.core.database import SessionLocal, engine
@@ -149,6 +149,15 @@ Education: Master of Science in Computer Science
     excel_path = generate_excel_report("Production_Test_Report", cand_data)
     print(f"  [✓] Excel Report Generated Successfully: {os.path.basename(excel_path)}")
     assert os.path.exists(excel_path) == True
+
+    # Clean up temporary test artifacts
+    if os.path.exists(excel_path):
+        os.remove(excel_path)
+    quarantine_test_file = os.path.join(
+        os.path.dirname(os.path.dirname(__file__)), "quarantine", "QUARANTINED_test_resume.pdf"
+    )
+    if os.path.exists(quarantine_test_file):
+        os.remove(quarantine_test_file)
 
     print("\n==========================================================")
     print("🎉 ALL 7 PRODUCTION SECURITY & AUDIT CHECKS PASSED 100%!")

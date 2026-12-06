@@ -73,12 +73,18 @@ ai-resume-analyzer/
 ├── docker-compose.yml              # Multi-container orchestration (postgres, backend, frontend)
 ├── render.yaml                     # Render Blueprint deployment configuration
 ├── .env.example                    # Environment variables template
-├── architecture.md                 # System architecture documentation
+├── .gitignore                      # Git ignore rules (envs, DBs, caches, uploads)
+├── ARCHITECTURE.md                 # System architecture documentation
+├── README.md                       # Project overview, setup, and deployment guide
 ├── backend/
+│   ├── .env.example                # Backend environment template
 │   ├── Dockerfile                  # Python 3.11-slim + Gunicorn/Uvicorn container
 │   ├── gunicorn.conf.py            # Multi-worker load balancer configuration
 │   ├── requirements.txt            # Python dependencies
-│   ├── test_production_security.py # Security & functional verification suite
+│   ├── tests/
+│   │   ├── test_auth.py            # Auth & Google OAuth tests
+│   │   ├── test_production_security.py # Security & functional verification suite
+│   │   └── test_upload_parser.py   # Upload & parser unit tests
 │   └── app/
 │       ├── main.py                 # FastAPI app, middleware, exception handlers, health routes
 │       ├── core/
@@ -93,7 +99,7 @@ ai-resume-analyzer/
 │       ├── schemas/
 │       │   └── schemas.py          # Pydantic request/response schemas
 │       ├── routers/
-│       │   ├── auth.py             # /api/auth/*
+│       │   ├── auth.py             # /api/auth/* (JWT, Google OAuth, OTP, refresh, logout)
 │       │   ├── upload.py           # /api/upload/*
 │       │   ├── analysis.py         # /api/analysis/*
 │       │   ├── reports.py          # /api/reports/*
@@ -117,7 +123,7 @@ ai-resume-analyzer/
         │   └── firebase.ts         # Firebase client configuration
         ├── components/
         │   ├── layout/             # Navbar.tsx, Sidebar.tsx, FloatingDock.tsx
-        │   └── ui/                 # CandidateModal.tsx, StatCard.tsx
+        │   └── ui/                 # CandidateModal.tsx, GoogleAuthButton.tsx, StatCard.tsx
         └── app/
             ├── page.tsx, home/
             ├── login/, register/, forgot-password/, change-password/, profile/
@@ -136,7 +142,7 @@ ai-resume-analyzer/
 - **Authentication & State (`src/context/AuthContext.tsx`)**:
   - Persists the JWT token (`token`) and recruiter profile (`recruiter`) in `localStorage`.
   - Validates existing sessions on load via `GET /api/auth/me`.
-  - Exposes `loginUser`, `loginWithEmail`, `registerUser`, and `logoutUser`.
+  - Exposes `loginUser`, `loginWithEmail`, `loginWithGoogle`, `registerUser`, and `logoutUser`.
 - **API Client (`src/lib/api.ts`)**:
   - Dynamically resolves the API base URL (`getApiBaseUrl()`) from `NEXT_PUBLIC_API_URL` or browser hostname (supporting Render `-frontend` to `-backend` host mapping, tunnels, LAN IPs, and localhost).
   - Request interceptor attaches `Authorization: Bearer <token>`.

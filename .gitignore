@@ -32,6 +32,14 @@ backend/generated_reports/*
 .env.test.local
 .env.production.local
 backend/.env
+!.env.example
+!backend/.env.example
+
+# Local SQLite databases & TypeScript cache
+*.db
+*.sqlite
+*.sqlite3
+tsconfig.tsbuildinfo
 
 # OS files
 .DS_Store
