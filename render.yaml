@@ -24,6 +24,10 @@ services:
         generateValue: true
       - key: DATABASE_URL
         sync: false
+      - key: GOOGLE_CLIENT_ID
+        value: [REDACTED_GOOGLE_CLIENT_ID]
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
       - key: CORS_ORIGINS
         value: '["https://*.onrender.com","https://*.vercel.app","http://localhost:3000"]'
 
@@ -41,6 +45,8 @@ services:
     envVars:
       - key: NODE_VERSION
         value: 20.10.0
+      - key: NEXT_PUBLIC_GOOGLE_CLIENT_ID
+        value: [REDACTED_GOOGLE_CLIENT_ID]
       - key: NEXT_PUBLIC_API_URL
         fromService:
           type: web

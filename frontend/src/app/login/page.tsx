@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
+import GoogleAuthButton from '@/components/ui/GoogleAuthButton';
 import { Mail, Lock, AlertCircle, ArrowRight } from 'lucide-react';
 
 export default function LoginPage() {
@@ -56,6 +57,13 @@ export default function LoginPage() {
               <span>{error}</span>
             </div>
           )}
+
+          <GoogleAuthButton
+            label="Continue with Google"
+            dividerLabel="or sign in with email"
+            disabled={loading}
+            onError={setError}
+          />
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">

@@ -128,6 +128,177 @@ def login_recruiter(request: Request, data: RecruiterLogin, db: Session = Depend
         "is_admin": recruiter.is_admin
     }
 
+
+import json
+import secrets
+import urllib.error
+import urllib.parse
+import urllib.request
+from typing import Optional
+from app.core.config import settings
+
+
+class GoogleAuthRequest(BaseModel):
+    code: Optional[str] = None
+    credential: Optional[str] = None
+    redirect_uri: Optional[str] = "postmessage"
+    company: Optional[str] = Field(default=None, max_length=100)
+
+
+def _google_http_json(
+    url: str, data: Optional[bytes] = None, headers: Optional[dict] = None
+) -> dict:
+    """Perform an HTTPS JSON request against Google's OAuth endpoints."""
+    req = urllib.request.Request(
+        url,
+        data=data,
+        headers=headers or {},
+        method="POST" if data is not None else "GET",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Google authentication could not be verified. Please try again.",
+        )
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Unable to reach Google authentication service.",
+        )
+
+
+def _verify_google_claims(body: GoogleAuthRequest) -> dict:
+    """Exchange a Google OAuth code or verify an ID token, returning verified profile claims."""
+    if not settings.GOOGLE_CLIENT_ID:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Google OAuth is not configured on this server.",
+        )
+
+    claims: dict = {}
+    if body.code:
+        if not settings.GOOGLE_CLIENT_SECRET:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Google OAuth client secret is not configured on this server.",
+            )
+        form_data = urllib.parse.urlencode(
+            {
+                "code": body.code.strip(),
+                "client_id": settings.GOOGLE_CLIENT_ID,
+                "client_secret": settings.GOOGLE_CLIENT_SECRET,
+                "redirect_uri": (body.redirect_uri or "postmessage").strip(),
+                "grant_type": "authorization_code",
+            }
+        ).encode("utf-8")
+        token_payload = _google_http_json(
+            "https://oauth2.googleapis.com/token",
+            data=form_data,
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+        )
+        id_token = token_payload.get("id_token")
+        access_token = token_payload.get("access_token")
+        if id_token:
+            claims = _google_http_json(
+                f"https://oauth2.googleapis.com/tokeninfo?id_token={urllib.parse.quote(id_token)}"
+            )
+            if claims.get("aud") != settings.GOOGLE_CLIENT_ID:
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Google token audience mismatch.",
+                )
+        elif access_token:
+            claims = _google_http_json(
+                "https://www.googleapis.com/oauth2/v3/userinfo",
+                headers={"Authorization": f"Bearer {access_token}"},
+            )
+        else:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Google token exchange did not return identity claims.",
+            )
+    elif body.credential:
+        claims = _google_http_json(
+            f"https://oauth2.googleapis.com/tokeninfo?id_token={urllib.parse.quote(body.credential.strip())}"
+        )
+        if claims.get("aud") != settings.GOOGLE_CLIENT_ID:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Google token audience mismatch.",
+            )
+    else:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Google authorization code or credential is required.",
+        )
+
+    email = str(claims.get("email", "")).strip().lower()
+    email_verified = str(claims.get("email_verified", "")).lower() in ("true", "1")
+    if not email or not email_verified:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="A verified Google email address is required.",
+        )
+
+    display_name = str(claims.get("name") or email.split("@")[0]).strip()[:100]
+    return {"email": email, "name": display_name}
+
+
+@router.post("/google", response_model=Token)
+@limiter.limit("20/minute")
+def google_oauth_login(
+    request: Request, body: GoogleAuthRequest, db: Session = Depends(get_db)
+):
+    """Authenticate or register a recruiter via verified Google OAuth credentials."""
+    profile = _verify_google_claims(body)
+    recruiter = (
+        db.query(Recruiter).filter(Recruiter.email == profile["email"]).first()
+    )
+
+    if not recruiter:
+        total_users = db.query(Recruiter).count()
+        recruiter = Recruiter(
+            name=profile["name"],
+            email=profile["email"],
+            company=(body.company or "Recruitment Agency").strip() or "Recruitment Agency",
+            password_hash=get_password_hash(secrets.token_urlsafe(32)),
+            is_admin=(total_users == 0),
+        )
+        db.add(recruiter)
+        db.commit()
+        db.refresh(recruiter)
+        audit_action = "Recruiter Account Registered via Google"
+    else:
+        audit_action = "Recruiter Logged In via Google"
+
+    access_token = create_access_token(data={"sub": recruiter.id})
+    refresh_token = create_refresh_token(data={"sub": recruiter.id})
+
+    db.add(
+        AuditLog(
+            recruiter_id=recruiter.id,
+            action=audit_action,
+            ip_address=request.client.host if request.client else "127.0.0.1",
+            user_agent=request.headers.get("user-agent", "")[:255],
+        )
+    )
+    db.commit()
+
+    return {
+        "access_token": access_token,
+        "refresh_token": refresh_token,
+        "token_type": "bearer",
+        "recruiter_id": recruiter.id,
+        "email": recruiter.email,
+        "name": recruiter.name,
+        "company": recruiter.company or "Recruitment Agency",
+        "is_admin": recruiter.is_admin,
+    }
+
+
 @router.post("/refresh")
 @limiter.limit("20/minute")
 def refresh_access_token(request: Request, body: RefreshTokenRequest, db: Session = Depends(get_db)):

@@ -14,11 +14,19 @@ interface RecruiterUser {
   is_admin: boolean;
 }
 
+interface GoogleAuthPayload {
+  code?: string;
+  credential?: string;
+  redirect_uri?: string;
+  company?: string;
+}
+
 interface AuthContextType {
   user: RecruiterUser | null;
   token: string | null;
   loginUser: (tokenData: any) => void;
   loginWithEmail: (email: string, password: string) => Promise<any>;
+  loginWithGoogle: (payload: GoogleAuthPayload) => Promise<any>;
   registerUser: (name: string, email: string, company: string, password: string) => Promise<any>;
   logoutUser: () => void;
   isLoading: boolean;
@@ -29,6 +37,7 @@ const AuthContext = createContext<AuthContextType>({
   token: null,
   loginUser: () => {},
   loginWithEmail: async () => {},
+  loginWithGoogle: async () => {},
   registerUser: async () => {},
   logoutUser: () => {},
   isLoading: true,
@@ -120,6 +129,20 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
+  const loginWithGoogle = async (payload: GoogleAuthPayload) => {
+    try {
+      const response = await api.post('/api/auth/google', payload);
+      if (response.data && response.data.access_token) {
+        loginUser(response.data);
+        return response.data;
+      }
+      throw new Error('Invalid authentication response from server.');
+    } catch (err: any) {
+      console.error('Google OAuth Login Error:', err);
+      throw new Error(err.response?.data?.detail || err.message || 'Google authentication failed.');
+    }
+  };
+
   const registerUser = async (name: string, email: string, company: string, password: string) => {
     try {
       const response = await api.post('/api/auth/register', {
@@ -158,6 +181,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       token, 
       loginUser, 
       loginWithEmail, 
+      loginWithGoogle,
       registerUser, 
       logoutUser, 
       isLoading 
