@@ -31,7 +31,7 @@ def _enrich_candidate_response(cand: Candidate, ranking: int = 0) -> CandidateRe
     cand_dict.name = clean_candidate_name(cand.name, cand.file_name, resolved_email, raw_text)
     cand_dict.email = resolved_email
     cand_dict.phone = resolved_phone
-    cand_dict.location = clean_candidate_location(cand.location, raw_text)
+    cand_dict.location = clean_candidate_location(cand.location, raw_text, candidate_name=cand_dict.name)
     cand_dict.skills = resolved_skills
     cand_dict.technology_title = extract_technology_title(raw_text, cand.file_name, resolved_skills)
     cand_dict.raw_text = raw_text[:25000] if raw_text else ""

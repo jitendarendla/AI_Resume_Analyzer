@@ -196,3 +196,30 @@ Senior Systems Engineer IN Cloud Infrastructure
         created_at=datetime.now(timezone.utc),
     )
     assert "andrew.sweeting@" in resp.raw_text
+
+
+def test_cleans_word_style_names_leaked_locations_and_acronym_titles():
+    from app.services.parser_service import clean_candidate_name, extract_technology_title
+
+    # 1. Rejects Word .doc style 'Default Paragraph Font' and recovers real name
+    raw_doc = """Default Paragraph Font
+Table Normal
+Times New Roman
+Madhuri Bhandari   Austin, TX
+madhuri.blueariba@gmail.com
+Certified Sap Fi Consultant
+"""
+    clean_name = clean_candidate_name("Default Paragraph Font", "Madhuri_Bhandari_SAP_Ariba.doc", "madhuri.blueariba@gmail.com", raw_doc)
+    assert clean_name == "Madhuri Bhandari"
+
+    # 2. Strips leaked names, email domains, and street prefixes from locations
+    assert clean_candidate_location("E. Sweeting Houston, Texas", "", candidate_name="Andrew E. Sweeting") == "Houston, Texas"
+    assert clean_candidate_location("Madhuri Bhandari Austin, TX", "", candidate_name="Madhuri Bhandari") == "Austin, TX"
+    assert clean_candidate_location("Road. Old Bridge, NJ", "") == "Old Bridge, NJ"
+    assert clean_candidate_location("Terrace, Miami", "") == "Miami"
+    assert clean_candidate_location("Gmail.Com Clarksville, TN", "") == "Clarksville, TN"
+
+    # 3. Cleans titles with acronyms and removes leading punctuation
+    assert extract_technology_title("Andrew E. Sweeting\nqa engineer", "resume.pdf", []) == "QA Engineer"
+    assert extract_technology_title("Sandhya Rani\n- technical support engineer", "resume.pdf", []) == "Technical Support Engineer"
+    assert extract_technology_title("Muhammad Umar\ncertified sap fi consultant", "resume.pdf", []) == "Certified SAP FI Consultant"

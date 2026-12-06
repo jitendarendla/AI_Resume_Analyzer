@@ -210,8 +210,18 @@ REJECT_NAME_HEADER_PATTERNS = [
     "professional", "references", "cover letter", "architect", "developer",
     "engineer", "manager", "consultant", "scientist", "proficiency", "stack",
     "technical", "solution", "solutions", "overview", "competencies", "highlights",
-    "sap ariba", "sap mm", "sap fico", "sap sd", "sap hana", "s/4hana", "procurement"
+    "sap ariba", "sap mm", "sap fico", "sap sd", "sap hana", "s/4hana", "procurement",
+    "default paragraph font", "table normal", "times new roman", "calibri", "cambria",
+    "arial", "verdana", "tahoma", "hyperlink", "followedhyperlink", "list paragraph",
+    "balloon text", "no spacing", "no list", "heading ", "header", "footer", "unknown candidate"
 ]
+
+WORD_DOC_NOISE_PREFIXES = (
+    "Root Entry", "WordDocument", "Microsoft Word", "SummaryInformation",
+    "Default Paragraph Font", "Table Normal", "FollowedHyperlink", "Hyperlink",
+    "Times New Roman", "Calibri", "Cambria", "Heading ", "List Paragraph", "Balloon Text",
+    "No Spacing", "No List", "Normal", "Header Char", "Footer Char", "MERGEFORMAT", "HYPERLINK"
+)
 
 # Non-blocking lock for local Ollama server
 ollama_lock = threading.Lock()
@@ -269,7 +279,7 @@ def _extract_legacy_doc_text(file_path: str) -> str:
     for match in re.findall(rb"(?:[\x20-\x7e\r\n\t]\x00){4,}", raw):
         try:
             decoded = match.decode("utf-16-le", errors="ignore").strip()
-            if decoded:
+            if decoded and not decoded.startswith(WORD_DOC_NOISE_PREFIXES):
                 chunks.append(decoded)
         except Exception:
             pass
@@ -278,7 +288,7 @@ def _extract_legacy_doc_text(file_path: str) -> str:
     for match in re.findall(rb"[\x20-\x7e\r\n\t]{5,}", raw):
         try:
             decoded = match.decode("cp1252", errors="ignore").strip()
-            if decoded and not decoded.startswith(("Root Entry", "WordDocument", "Microsoft Word", "SummaryInformation")):
+            if decoded and not decoded.startswith(WORD_DOC_NOISE_PREFIXES):
                 chunks.append(decoded)
         except Exception:
             pass
@@ -355,7 +365,7 @@ def infer_name_from_email_or_filename(email: str = "", filename: str = "") -> st
         base = re.sub(r'(?:_Golang_Developer|_Golang|_Developer|_CV|_pro|_pdf|_docx|_Gen_AI_Engineer|_cover_letter|_Resume)$', '', base, flags=re.IGNORECASE)
         base = re.sub(r'[-_]', ' ', base).strip()
         base = re.sub(r'([a-z])([A-Z])', r'\1 \2', base).strip()
-        base = re.sub(r'\b(?:I94|H1B|Travel|Gen AI Engineer|Sr Gen AI Developer|Developer|Engineer|CV|Resume|Data Scientist|Solution Stack)\b', '', base, flags=re.IGNORECASE).strip()
+        base = re.sub(r'\b(?:I94|H1B|Travel|Gen AI Engineer|Sr Gen AI Developer|Developer|Engineer|CV|Resume|Data Scientist|Solution Stack|SAP|Ariba|FICO|MM|SD|ABAP|HANA|Functional|Technical|QA)\b', '', base, flags=re.IGNORECASE).strip()
         fn_words = [w for w in base.split() if w.lower() not in JOB_TITLE_KEYWORDS and len(w) > 1]
         if fn_words:
             return " ".join(fn_words).title()
@@ -478,7 +488,61 @@ def _format_location(loc_clean: str) -> str:
     return " ".join(formatted_parts).strip(', ').strip()
 
 
-def extract_location_from_text(text: str) -> str:
+def _sanitize_location_candidate(loc_raw: str, candidate_name: str = "") -> str:
+    """Strip leaked email domains, candidate names, initials, and street prefixes from a location string."""
+    if not loc_raw:
+        return ""
+    loc = loc_raw.strip(" ,.-")
+    loc = re.sub(r'^[A-Z][a-z]+\s+[A-Z][a-z]+(?=[A-Z])', '', loc).strip()
+
+    # 1. Strip leaked domain prefixes ("Gmail.Com Clarksville, TN" -> "Clarksville, TN")
+    loc = re.sub(
+        r'^.*?\b[A-Za-z0-9_-]+\.(?:com|net|org|edu|gov|io|co|in|uk|ae|sa)\b[\s,.-]*',
+        '',
+        loc,
+        flags=re.IGNORECASE,
+    ).strip(" ,.-")
+
+    # 2. Strip leaked candidate name tokens / suffixes ("E. Sweeting Houston, Texas", "Madhuri Bhandari Austin, TX")
+    if candidate_name:
+        name_parts = [p for p in re.split(r'\s+', candidate_name.strip()) if p]
+        for start_idx in range(len(name_parts)):
+            sub_name = " ".join(name_parts[start_idx:])
+            if sub_name and len(sub_name) >= 2:
+                loc = re.sub(rf'^{re.escape(sub_name)}[\s,.-]+', '', loc, flags=re.IGNORECASE).strip(" ,.-")
+
+    # Strip stray leading single-letter initials ("E. Houston, Texas")
+    loc = re.sub(r'^(?:[A-Za-z]\.\s+)+', '', loc).strip(" ,.-")
+
+    # 3. Strip street address suffixes before real city ("Road. Old Bridge, NJ" -> "Old Bridge, NJ", "Terrace, Miami" -> "Miami")
+    loc = re.sub(
+        r'^.*?\b(?:street|road|rd|avenue|ave|boulevard|blvd|lane|ln|drive|dr|court|ct|terrace|ter|way|place|pl|parkway|pkwy|highway|hwy|circle|cir|apt|apartment|suite|ste)\.?[\s,]+(?=[A-Za-z])',
+        '',
+        loc,
+        flags=re.IGNORECASE,
+    ).strip(" ,.-")
+    loc = re.sub(
+        r'^.*?\bSt\.(?!\s*(?:Louis|Petersburg|Paul|Charles|Augustine|Cloud))\s+',
+        '',
+        loc,
+        flags=re.IGNORECASE,
+    ).strip(" ,.-")
+
+    # 4. If multi-word prefix precedes a known city before comma ("Sweeting Houston, Texas" -> "Houston, Texas")
+    if "," in loc:
+        city_part, rest_part = loc.split(",", 1)
+        city_words = city_part.strip().split()
+        if len(city_words) >= 2:
+            for k in range(1, len(city_words)):
+                tail_city = " ".join(city_words[k:]).lower()
+                if tail_city in LOCATION_SINGLE_INDICATORS:
+                    loc = f"{' '.join(city_words[k:])}, {rest_part.strip()}"
+                    break
+
+    return loc.strip(" ,.-")
+
+
+def extract_location_from_text(text: str, candidate_name: str = "") -> str:
     """Extract physical city/state/country from headers, labeled lines, or structured patterns."""
     if not text:
         return ""
@@ -500,22 +564,24 @@ def extract_location_from_text(text: str) -> str:
         raw_seg = re.sub(r'\((?:remote|hybrid|onsite|relocate|open to relocate)\)', '', raw_seg, flags=re.IGNORECASE)
         raw_seg = re.sub(r'\b\d{5,6}(?:-\d{4})?\b', '', raw_seg)
         raw_seg = re.sub(r'[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}.*$', '', raw_seg).strip(' ,.-')
-        if _is_valid_location_candidate(raw_seg):
-            return _format_location(raw_seg)
+        cand = _sanitize_location_candidate(raw_seg, candidate_name)
+        if _is_valid_location_candidate(cand):
+            return _format_location(cand)
 
     # 2. Structured "City, ST" / "City, ST ZIP" / "City, Country/State" across top 30 lines, then full text
     top_text = "\n".join(lines[:30])
+    city_token = r'(?:(?:St|Ft|Mt)\.\s+[A-Za-z-]+|[A-Za-z][A-Za-z-]+)'
     city_state_re = re.compile(
-        r'\b([A-Za-z.\-]{2,}(?:\s+[A-Za-z.\-]{2,}){0,2},\s*(?:[A-Z]{2}|[A-Za-z]{3,}(?:\s+[A-Za-z]{2,}){0,2}))(?:\s+\d{5,6}(?:-\d{4})?)?\b'
+        rf'\b({city_token}(?:\s+{city_token}){{0,2}},\s*(?:[A-Z]{{2}}|[A-Za-z]{{3,}}(?:\s+[A-Za-z]{{2,}}){{0,2}}))(?:\s+\d{{5,6}}(?:-\d{{4}})?)?\b'
     )
     state_alt = '|'.join(sorted(US_STATE_CODES))
     no_comma_state_re = re.compile(
-        rf'\b([A-Z][a-zA-Z.\-]{{2,}}(?:\s+[A-Z][a-zA-Z.\-]{{2,}}){{0,2}}\s+(?:{state_alt})\s+\d{{5}}(?:-\d{{4}})?)\b'
+        rf'\b({city_token}(?:\s+{city_token}){{0,2}}\s+(?:{state_alt})\s+\d{{5}}(?:-\d{{4}})?)\b'
     )
     for block in (top_text, clean_text):
         for pat in (city_state_re, no_comma_state_re):
             for m in pat.finditer(block):
-                cand = re.sub(r'^[A-Z][a-z]+\s+[A-Z][a-z]+(?=[A-Z])', '', m.group(1).strip()).strip(' ,.-')
+                cand = _sanitize_location_candidate(m.group(1), candidate_name)
                 if _is_valid_location_candidate(cand):
                     return _format_location(cand)
 
@@ -523,8 +589,9 @@ def extract_location_from_text(text: str) -> str:
     for line in lines[:20]:
         for seg in re.split(r'\s*[|/\t]\s*|\s+-\s+', line):
             seg_clean = re.sub(r'\b\d{5,6}\b', '', seg).strip(' ,.-')
-            if _is_valid_location_candidate(seg_clean):
-                return _format_location(seg_clean)
+            cand = _sanitize_location_candidate(seg_clean, candidate_name)
+            if _is_valid_location_candidate(cand):
+                return _format_location(cand)
 
     return ""
 
@@ -535,7 +602,7 @@ def extract_top_of_page_name(text: str) -> str:
         return ""
 
     clean_text = preprocess_resume_text(text)
-    lines = [l.strip() for l in clean_text.split("\n") if l.strip()][:8]
+    lines = [l.strip() for l in clean_text.split("\n") if l.strip()][:25]
 
     for line in lines:
         # Split combined contact header lines ("John Doe | john@example.com | +91...")
@@ -604,16 +671,40 @@ def clean_candidate_name(raw_name: str, filename: str = "", email: str = "", raw
     # 3. Fall back to email handle / filename parsing
     return infer_name_from_email_or_filename(email, filename)
 
-def clean_candidate_location(raw_loc: str, text: str = "") -> str:
+def clean_candidate_location(raw_loc: str, text: str = "", candidate_name: str = "") -> str:
     if raw_loc and isinstance(raw_loc, str):
-        loc_clean = raw_loc.strip()
-        loc_clean = re.sub(r'^[A-Z][a-z]+\s+[A-Z][a-z]+(?=[A-Z])', '', loc_clean).strip()
-        loc_clean = re.sub(r'^St,\s*', '', loc_clean).strip(' ,.-')
+        loc_clean = _sanitize_location_candidate(raw_loc, candidate_name)
         if _is_valid_location_candidate(loc_clean):
             return _format_location(loc_clean)
 
     # Always fall back to scanning raw resume text if raw_loc was missing or noisy
-    return extract_location_from_text(text) if text else ""
+    return extract_location_from_text(text, candidate_name=candidate_name) if text else ""
+
+
+TITLE_ACRONYM_MAP = {
+    "sap": "SAP", "qa": "QA", "fi": "FI", "fico": "FICO", "mm": "MM", "sd": "SD",
+    "bw": "BW", "btp": "BTP", "abap": "ABAP", "hana": "HANA", "s/4hana": "S/4HANA",
+    "erp": "ERP", "crm": "CRM", "ui": "UI", "ux": "UX", "ui/ux": "UI/UX", "it": "IT",
+    "ai": "AI", "ml": "ML", "nlp": "NLP", "llm": "LLM", "api": "API", "aws": "AWS",
+    "gcp": "GCP", ".net": ".NET", "ios": "iOS", "sql": "SQL", "bi": "BI", "etl": "ETL",
+    "sr": "Sr.", "sr.": "Sr.", "jr": "Jr.", "jr.": "Jr.", "devops": "DevOps",
+}
+
+
+def _format_title_case(raw_title: str) -> str:
+    cleaned = re.sub(r'^[\s\-./:•]+|[\s\-./:•]+$', '', raw_title or '').strip()
+    if not cleaned:
+        return ""
+    words = []
+    for tok in cleaned.split():
+        lower = tok.lower()
+        if lower in TITLE_ACRONYM_MAP:
+            words.append(TITLE_ACRONYM_MAP[lower])
+        elif "/" in tok:
+            words.append("/".join(TITLE_ACRONYM_MAP.get(p.lower(), p.title()) for p in tok.split("/")))
+        else:
+            words.append(tok.title())
+    return " ".join(words)
 
 def extract_technology_title(text: str = "", filename: str = "", skills: list = None) -> str:
     # 1. Search top 25 lines of text for explicit job titles
@@ -629,8 +720,9 @@ def extract_technology_title(text: str = "", filename: str = "", skills: list = 
                     clean_line = re.sub(r'(?:\+|\b)(?:[0-9]{1,4}[-.\s]?)?\(?[0-9]{2,4}\)?[-.\s]?[0-9]{3,4}[-.\s]?[0-9]{3,4}.*$', '', clean_line).strip()
                     clean_title = re.sub(r'[^a-zA-Z0-9\s/.\-+]', '', clean_line).strip()
                     clean_title = re.sub(r'^(?:title|role|position|profile)\s*[:\-]?\s*', '', clean_title, flags=re.IGNORECASE).strip()
+                    clean_title = _format_title_case(clean_title)
                     if clean_title and len(clean_title.split()) <= 6:
-                        return clean_title.title()
+                        return clean_title
 
     # 2. Check filename for explicit role title
     if filename:
@@ -952,7 +1044,7 @@ def extract_rule_based_details(text: str, filename: str = "") -> dict:
                 certifications.append(line.strip())
 
     # 9. Location
-    location = extract_location_from_text(text)
+    location = extract_location_from_text(text, candidate_name=candidate_name)
 
     return {
         "name": candidate_name,
@@ -983,7 +1075,7 @@ def parse_resume_content(text: str, filename: str = "") -> dict:
         name = clean_candidate_name(llm_res.get("name") or rule_res["name"], filename, email, text)
         phone = llm_res.get("phone") or rule_res["phone"]
         raw_loc = llm_res.get("location") or rule_res["location"]
-        location = clean_candidate_location(raw_loc, text) or rule_res["location"]
+        location = clean_candidate_location(raw_loc, text, candidate_name=name) or rule_res["location"]
 
         comp_skills = extract_all_skills_comprehensively(text)
         skills = list(dict.fromkeys((llm_res.get("skills") or []) + comp_skills + rule_res["skills"]))

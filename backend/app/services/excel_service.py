@@ -73,7 +73,7 @@ def generate_excel_report(report_name: str, candidate_data: list[dict]) -> str:
         except Exception:
             clean_name = str(raw_name)
         try:
-            clean_loc = clean_candidate_location(raw_loc, raw_text)
+            clean_loc = clean_candidate_location(raw_loc, raw_text, candidate_name=clean_name)
         except Exception:
             clean_loc = str(raw_loc)
         try:
