@@ -1,3 +1,5 @@
+import os
+import openpyxl
 import pytest
 from app.services.parser_service import parse_resume_content
 from app.services.matching_service import match_candidate_to_jd
@@ -58,3 +60,31 @@ def test_excel_report_generation(tmp_path):
     
     filepath = generate_excel_report("Production Batch Report", cand_data)
     assert filepath.endswith(".xlsx")
+    assert os.path.exists(filepath)
+    os.remove(filepath)
+
+
+def test_excel_report_sanitizes_control_characters_and_formulas():
+    cand_data = [{
+        "name": "Ravi\x0bKumar\x0c",
+        "email": "ravi\x00@example.com",
+        "phone": "=HYPERLINK(\"http://bad.example\")",
+        "location": "Bengaluru\x1f, India",
+        "skills": ["SAP\x0bAriba", "Procurement\x0c", {"core": "MM"}],
+        "raw_text": "Technical Skills: SAP\x0bAriba, S/4HANA\x0c\n=Developer\x00",
+        "file_name": "SAP_Arebia\x0b.pdf",
+    }]
+
+    filepath = generate_excel_report("SAP Arebia " * 20, cand_data)
+    try:
+        wb = openpyxl.load_workbook(filepath)
+        ws = wb["Candidate Summary"]
+        row_vals = [ws.cell(row=2, column=col).value for col in range(1, 8)]
+        assert row_vals[0] == 1
+        assert "\x0b" not in str(row_vals)
+        assert "\x0c" not in str(row_vals)
+        assert "\x00" not in str(row_vals)
+        assert str(row_vals[3]).startswith("'=")
+    finally:
+        if os.path.exists(filepath):
+            os.remove(filepath)

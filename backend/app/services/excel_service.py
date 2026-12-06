@@ -1,8 +1,9 @@
 import os
 import re
+import uuid
 from datetime import datetime
-import pandas as pd
 import openpyxl
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from app.core.config import settings
 from app.services.parser_service import (
@@ -13,9 +14,23 @@ from app.services.parser_service import (
     extract_all_skills_comprehensively
 )
 
+def _sanitize_excel_cell(value: object, max_len: int = 32000) -> str:
+    """Strip OpenPyXL-illegal XML control characters and clamp cell text for Excel."""
+    if value is None:
+        return ""
+    text = str(value).encode("utf-8", errors="ignore").decode("utf-8", errors="ignore")
+    text = ILLEGAL_CHARACTERS_RE.sub("", text).replace("\x7f", "")
+    text = text.strip()
+    if text.startswith("="):
+        text = "'" + text
+    if len(text) > max_len:
+        text = text[: max_len - 3] + "..."
+    return text
+
+
 def generate_excel_report(report_name: str, candidate_data: list[dict]) -> str:
     safe_base = re.sub(r"[^a-zA-Z0-9._-]+", "_", (report_name or "Resume_Report")).strip("._") or "Resume_Report"
-    filename = f"{safe_base}_{int(datetime.now().timestamp())}.xlsx"
+    filename = f"{safe_base[:80]}_{int(datetime.now().timestamp())}_{uuid.uuid4().hex[:6]}.xlsx"
     reports_root = os.path.abspath(settings.REPORTS_DIR)
     filepath = os.path.abspath(os.path.join(reports_root, filename))
     if not filepath.startswith(reports_root + os.sep):
@@ -31,7 +46,10 @@ def generate_excel_report(report_name: str, candidate_data: list[dict]) -> str:
         raw_text = item.get("raw_text") or ""
         skills_raw = item.get("skills") or []
 
-        comp_skills = extract_all_skills_comprehensively(raw_text) if raw_text else []
+        try:
+            comp_skills = extract_all_skills_comprehensively(raw_text) if raw_text else []
+        except Exception:
+            comp_skills = []
 
         # Sanitize skills_raw to flat strings list to prevent unhashable dict/list TypeError
         flat_skills = []
@@ -49,18 +67,27 @@ def generate_excel_report(report_name: str, candidate_data: list[dict]) -> str:
         all_skills = list(dict.fromkeys(flat_skills + comp_skills))
         skills_str = ", ".join([str(s) for s in all_skills if str(s).strip()])
 
-        clean_name = clean_candidate_name(raw_name, resume_file, email, raw_text)
-        clean_loc = clean_candidate_location(raw_loc, raw_text)
-        tech_title = extract_technology_title(raw_text, resume_file, all_skills)
+        try:
+            clean_name = clean_candidate_name(raw_name, resume_file, email, raw_text)
+        except Exception:
+            clean_name = str(raw_name)
+        try:
+            clean_loc = clean_candidate_location(raw_loc, raw_text)
+        except Exception:
+            clean_loc = str(raw_loc)
+        try:
+            tech_title = extract_technology_title(raw_text, resume_file, all_skills)
+        except Exception:
+            tech_title = ""
 
         rows.append({
             "S.No": idx,
-            "Candidate Name": clean_name,
-            "Email ID": email,
-            "Phone Number": phone,
-            "Location": clean_loc,
-            "Technology/Title": tech_title,
-            "Skills": skills_str
+            "Candidate Name": _sanitize_excel_cell(clean_name, 200),
+            "Email ID": _sanitize_excel_cell(email, 255),
+            "Phone Number": _sanitize_excel_cell(phone, 100),
+            "Location": _sanitize_excel_cell(clean_loc, 200),
+            "Technology/Title": _sanitize_excel_cell(tech_title, 255),
+            "Skills": _sanitize_excel_cell(skills_str),
         })
 
     if not rows:

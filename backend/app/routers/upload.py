@@ -44,19 +44,19 @@ def process_single_resume(session_id: str, recruiter_id: str, file_path: str, fi
         candidate = Candidate(
             session_id=session_id,
             recruiter_id=recruiter_id,
-            name=c_name,
-            email=email,
-            phone=phone,
-            location=c_loc,
+            name=str(c_name or "Unknown Candidate")[:100],
+            email=str(email or "")[:120],
+            phone=str(phone or "")[:50],
+            location=str(c_loc or "")[:100],
             skills=parsed.get("skills") or [],
-            education=parsed.get("education") or "",
+            education=str(parsed.get("education") or "")[:255],
             experience_years=float(parsed.get("experience_years") or 0.0),
             certifications=parsed.get("certifications") or [],
-            linkedin=parsed.get("linkedin") or "",
-            github=parsed.get("github") or "",
+            linkedin=str(parsed.get("linkedin") or "")[:255],
+            github=str(parsed.get("github") or "")[:255],
             projects=parsed.get("projects") or [],
-            file_name=filename,
-            file_path=file_path,
+            file_name=str(filename or "resume")[:255],
+            file_path=str(file_path or "")[:500],
             raw_text=raw_text
         )
         db.add(candidate)
@@ -175,9 +175,10 @@ async def upload_resumes(
     if len(files) > settings.MAX_RESUMES_PER_UPLOAD:
         raise HTTPException(status_code=400, detail=f"Maximum allowed resumes per batch is {settings.MAX_RESUMES_PER_UPLOAD}.")
 
+    safe_report_name = (report_name or "Resume Report").strip()[:150] or "Resume Report"
     session_obj = UploadSession(
         recruiter_id=recruiter.id,
-        report_name=report_name,
+        report_name=safe_report_name,
         job_description=job_description,
         total_files=len(files),
         processed_files=0,
@@ -227,7 +228,7 @@ async def upload_resumes(
     history = UploadHistory(
         session_id=session_obj.id,
         recruiter_id=recruiter.id,
-        report_name=report_name,
+        report_name=safe_report_name,
         resume_count=len(file_tuples)
     )
     db.add(history)
@@ -235,9 +236,9 @@ async def upload_resumes(
     # Log audit
     audit = AuditLog(
         recruiter_id=recruiter.id,
-        action=f"Uploaded batch of {len(file_tuples)} resumes for report '{report_name}'",
-        ip_address=request.client.host if request.client else "127.0.0.1",
-        user_agent=request.headers.get("user-agent", "")
+        action=f"Uploaded batch of {len(file_tuples)} resumes for report '{safe_report_name}'"[:100],
+        ip_address=(request.client.host if request.client else "127.0.0.1")[:50],
+        user_agent=(request.headers.get("user-agent") or "")[:255]
     )
     db.add(audit)
     db.commit()

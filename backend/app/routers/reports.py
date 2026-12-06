@@ -1,3 +1,5 @@
+import os
+import re
 from datetime import datetime, timedelta, timezone
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -61,34 +63,36 @@ def export_excel_report(
                 "raw_text": c.raw_text or ""
             })
 
-        excel_path = generate_excel_report(report_name, cand_data)
+        safe_report_name = (report_name or "Resume Report").strip()[:150] or "Resume Report"
+        excel_path = generate_excel_report(safe_report_name, cand_data)
+        safe_download_base = re.sub(r"[^a-zA-Z0-9._-]+", "_", safe_report_name).strip("._") or "Resume"
 
         dl_log = DownloadHistory(
             recruiter_id=recruiter.id,
-            report_name=report_name,
-            excel_file=excel_path
+            report_name=safe_report_name,
+            excel_file=os.path.basename(excel_path)[:255]
         )
         db.add(dl_log)
 
         audit = AuditLog(
             recruiter_id=recruiter.id,
-            action=f"Downloaded Excel report '{report_name}'",
-            ip_address=req.client.host if req.client else "127.0.0.1",
-            user_agent=req.headers.get("user-agent", "")
+            action=f"Downloaded Excel report '{safe_report_name}'"[:100],
+            ip_address=(req.client.host if req.client else "127.0.0.1")[:50],
+            user_agent=(req.headers.get("user-agent") or "")[:255]
         )
         db.add(audit)
         db.commit()
 
         return FileResponse(
             path=excel_path,
-            filename=f"{report_name.replace(' ', '_')}_Report.xlsx",
+            filename=f"{safe_download_base}_Report.xlsx",
             media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         )
     except HTTPException:
         raise
     except Exception as err:
-        import traceback
-        traceback.print_exc()
+        db.rollback()
+        print(f"[ERROR] Export failed for identifier={identifier}: {type(err).__name__}: {err}")
         raise HTTPException(status_code=500, detail="Failed to generate Excel report.")
 
 @router.delete("/export/{identifier}")
