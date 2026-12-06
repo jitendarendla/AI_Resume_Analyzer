@@ -21,6 +21,11 @@ class Token(BaseModel):
     email: str
     name: str
     company: Optional[str] = "Enterprise Corp"
+    phone: Optional[str] = ""
+    job_title: Optional[str] = ""
+    location: Optional[str] = ""
+    linkedin: Optional[str] = ""
+    bio: Optional[str] = ""
     is_admin: bool
 
 class ChangePassword(BaseModel):

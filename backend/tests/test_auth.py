@@ -168,3 +168,62 @@ def test_only_authorized_email_receives_admin_access(monkeypatch):
         headers={"Authorization": f"Bearer {admin_token}"},
     )
     assert admin_res.status_code == 200
+
+
+def test_profile_update_persists_mobile_and_fields():
+    user_email = f"profile.{uuid.uuid4().hex[:8]}@example.com"
+    client.post(
+        "/api/auth/register",
+        json={
+            "name": "Initial User",
+            "email": user_email,
+            "company": "Initial Co",
+            "password": "Password123!",
+        },
+    )
+    login_res = client.post(
+        "/api/auth/login",
+        json={"email": user_email, "password": "Password123!"},
+    )
+    token = login_res.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    # Reject invalid phone format
+    bad_res = client.put(
+        "/api/auth/me",
+        headers=headers,
+        json={"name": "Updated User", "email": user_email, "phone": "abc"},
+    )
+    assert bad_res.status_code == 400
+
+    # Valid update persists across PUT /me and GET /me
+    updated_email = f"updated.{uuid.uuid4().hex[:8]}@example.com"
+    upd_res = client.put(
+        "/api/auth/me",
+        headers=headers,
+        json={
+            "name": "Updated User",
+            "email": updated_email,
+            "phone": "+1 512 555 0199",
+            "company": "Talent Peak",
+            "job_title": "Lead Technical Recruiter",
+            "location": "Austin, TX",
+            "linkedin": "https://linkedin.com/in/updateduser",
+            "bio": "Cloud and SAP hiring specialist.",
+        },
+    )
+    assert upd_res.status_code == 200
+    data = upd_res.json()
+    assert data["name"] == "Updated User"
+    assert data["email"] == updated_email
+    assert data["phone"] == "+1 512 555 0199"
+    assert data["company"] == "Talent Peak"
+    assert data["job_title"] == "Lead Technical Recruiter"
+    assert data["location"] == "Austin, TX"
+    assert data["bio"] == "Cloud and SAP hiring specialist."
+    assert data["is_admin"] is False
+
+    me_res = client.get("/api/auth/me", headers=headers)
+    assert me_res.status_code == 200
+    assert me_res.json()["phone"] == "+1 512 555 0199"
+    assert me_res.json()["email"] == updated_email

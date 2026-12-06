@@ -168,7 +168,7 @@ ai-resume-analyzer/
 
 | Router | Prefix | Endpoints & Responsibilities |
 | :--- | :--- | :--- |
-| `auth.py` | `/api/auth` | `POST /register`, `POST /login` (access + refresh tokens), `POST /google` (OAuth 2.0), `POST /send-otp`, `POST /verify-otp`, `POST /reset-password-with-otp`, `POST /change-password`, `GET /me` (`is_admin` granted strictly to `jitendarendla@gmail.com`). |
+| `auth.py` | `/api/auth` | `POST /register`, `POST /login` (access + refresh tokens), `POST /google` (OAuth 2.0), `POST /send-otp`, `POST /verify-otp`, `POST /reset-password-with-otp`, `POST /change-password`, `GET /me`, `PUT /me` / `PUT /profile` (`is_admin` granted strictly to `jitendarendla@gmail.com`). |
 | `upload.py` | `/api/upload` | `POST ""` / `"/"` / `"/resumes"` / `"/bulk"` (batch upload up to `MAX_RESUMES_PER_UPLOAD=1000`), `GET /status/{session_id}`, `POST /reanalyze/{session_id}`. |
 | `analysis.py` | `/api/analysis` | `GET /candidates` (paginated search, folder filter, ATS filter, dynamic sorting, and on-read sanitization of name/location/title), `GET /candidates/{candidate_id}`. |
 | `reports.py` | `/api/reports` | `GET /export/{identifier}` & `DELETE /export/{identifier}`, `GET /history/uploads`, `DELETE /history/uploads/{upload_id}`, `GET /history/downloads`, `DELETE /history/downloads/{download_id}`, `GET /stats`. |

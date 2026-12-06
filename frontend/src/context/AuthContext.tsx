@@ -11,7 +11,24 @@ interface RecruiterUser {
   name: string;
   full_name?: string;
   company?: string;
+  phone?: string;
+  job_title?: string;
+  location?: string;
+  linkedin?: string;
+  bio?: string;
+  created_at?: string;
   is_admin: boolean;
+}
+
+interface ProfileUpdatePayload {
+  name: string;
+  email?: string;
+  company?: string;
+  phone?: string;
+  job_title?: string;
+  location?: string;
+  linkedin?: string;
+  bio?: string;
 }
 
 interface GoogleAuthPayload {
@@ -28,6 +45,7 @@ interface AuthContextType {
   loginWithEmail: (email: string, password: string) => Promise<any>;
   loginWithGoogle: (payload: GoogleAuthPayload) => Promise<any>;
   registerUser: (name: string, email: string, company: string, password: string) => Promise<any>;
+  updateProfile: (payload: ProfileUpdatePayload) => Promise<RecruiterUser>;
   logoutUser: () => void;
   isLoading: boolean;
 }
@@ -39,6 +57,7 @@ const AuthContext = createContext<AuthContextType>({
   loginWithEmail: async () => {},
   loginWithGoogle: async () => {},
   registerUser: async () => {},
+  updateProfile: async () => ({ id: '', email: '', name: '', is_admin: false }),
   logoutUser: () => {},
   isLoading: true,
 });
@@ -98,6 +117,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         name: tokenData.name,
         full_name: tokenData.name,
         company: tokenData.company,
+        phone: tokenData.phone || '',
+        job_title: tokenData.job_title || '',
+        location: tokenData.location || '',
+        linkedin: tokenData.linkedin || '',
+        bio: tokenData.bio || '',
+        created_at: tokenData.created_at,
         is_admin: tokenData.is_admin,
       };
       const formattedUser = {
@@ -163,6 +188,21 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
+  const updateProfile = async (payload: ProfileUpdatePayload): Promise<RecruiterUser> => {
+    try {
+      const response = await api.put('/api/auth/me', payload);
+      const updatedUser: RecruiterUser = {
+        ...response.data,
+        full_name: response.data.name || response.data.full_name || 'Recruiter',
+      };
+      setUser(updatedUser);
+      localStorage.setItem('recruiter', JSON.stringify(updatedUser));
+      return updatedUser;
+    } catch (err: any) {
+      throw new Error(err.response?.data?.detail || 'Failed to update profile.');
+    }
+  };
+
   const logoutUser = () => {
     const activeToken = localStorage.getItem('token');
     if (activeToken) {
@@ -183,6 +223,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       loginWithEmail, 
       loginWithGoogle,
       registerUser, 
+      updateProfile,
       logoutUser, 
       isLoading 
     }}>

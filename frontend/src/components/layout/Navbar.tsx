@@ -16,6 +16,7 @@ import {
   Menu,
   X,
   ChevronDown,
+  User,
 } from 'lucide-react';
 
 export default function Navbar() {
@@ -116,6 +117,15 @@ export default function Navbar() {
                       <p className="text-[12px] text-[#525252] mt-0.5 truncate">{user.company}</p>
                     )}
                   </div>
+
+                  <Link
+                    href="/profile"
+                    onClick={() => setMenuOpen(false)}
+                    className="h-9 px-3 rounded-lg text-[13px] text-[#525252] hover:text-[#171717] hover:bg-[#f4f4f5] flex items-center gap-2.5 transition-colors duration-150"
+                  >
+                    <User className="w-4 h-4 text-[#737373]" strokeWidth={1.5} />
+                    <span>Profile</span>
+                  </Link>
 
                   <Link
                     href="/change-password"

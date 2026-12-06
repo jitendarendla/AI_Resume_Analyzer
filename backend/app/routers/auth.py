@@ -1,5 +1,7 @@
+import re
 import secrets
 from datetime import datetime, timedelta, timezone
+from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.orm import Session
 from pydantic import BaseModel, Field, EmailStr
@@ -30,7 +32,30 @@ limiter = Limiter(key_func=get_remote_address)
 
 class ProfileUpdate(BaseModel):
     name: str = Field(..., min_length=2, max_length=100)
-    company: str = Field(..., min_length=2, max_length=100)
+    email: Optional[EmailStr] = None
+    company: Optional[str] = Field(default="Recruitment Agency", max_length=100)
+    phone: Optional[str] = Field(default="", max_length=30)
+    job_title: Optional[str] = Field(default="", max_length=100)
+    location: Optional[str] = Field(default="", max_length=120)
+    linkedin: Optional[str] = Field(default="", max_length=255)
+    bio: Optional[str] = Field(default="", max_length=1000)
+
+
+def _serialize_recruiter_profile(recruiter: Recruiter) -> dict:
+    return {
+        "id": recruiter.id,
+        "recruiter_id": recruiter.id,
+        "email": recruiter.email,
+        "name": recruiter.name,
+        "company": recruiter.company or "Recruitment Agency",
+        "phone": recruiter.phone or "",
+        "job_title": recruiter.job_title or "",
+        "location": recruiter.location or "",
+        "linkedin": recruiter.linkedin or "",
+        "bio": recruiter.bio or "",
+        "is_admin": recruiter.is_admin,
+        "created_at": recruiter.created_at,
+    }
 
 class SendOTPRequest(BaseModel):
     email: EmailStr
@@ -122,11 +147,7 @@ def login_recruiter(request: Request, data: RecruiterLogin, db: Session = Depend
         "access_token": access_token,
         "refresh_token": refresh_token,
         "token_type": "bearer",
-        "recruiter_id": recruiter.id,
-        "email": recruiter.email,
-        "name": recruiter.name,
-        "company": recruiter.company or "Recruitment Agency",
-        "is_admin": recruiter.is_admin
+        **_serialize_recruiter_profile(recruiter),
     }
 
 
@@ -292,11 +313,7 @@ def google_oauth_login(
         "access_token": access_token,
         "refresh_token": refresh_token,
         "token_type": "bearer",
-        "recruiter_id": recruiter.id,
-        "email": recruiter.email,
-        "name": recruiter.name,
-        "company": recruiter.company or "Recruitment Agency",
-        "is_admin": recruiter.is_admin,
+        **_serialize_recruiter_profile(recruiter),
     }
 
 
@@ -494,11 +511,65 @@ def reset_password_with_otp(request: Request, body: ResetPasswordOTPRequest, db:
 
 @router.get("/me")
 def get_current_user_profile(recruiter: Recruiter = Depends(get_current_recruiter)):
-    return {
-        "id": recruiter.id,
-        "recruiter_id": recruiter.id,
-        "email": recruiter.email,
-        "name": recruiter.name,
-        "company": recruiter.company,
-        "is_admin": recruiter.is_admin
-    }
+    return _serialize_recruiter_profile(recruiter)
+
+
+def _apply_profile_update(
+    request: Request,
+    body: ProfileUpdate,
+    recruiter: Recruiter,
+    db: Session,
+) -> dict:
+    clean_name = body.name.strip()
+    if len(clean_name) < 2:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Full name must be at least 2 characters.")
+
+    clean_phone = (body.phone or "").strip()
+    if clean_phone:
+        digits = re.sub(r"\D", "", clean_phone)
+        if not re.fullmatch(r"[+\d\s().\-]{7,30}", clean_phone) or len(digits) < 7 or len(digits) > 15:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Enter a valid mobile number (7-15 digits).")
+
+    if body.email:
+        new_email = body.email.strip().lower()
+        if new_email != recruiter.email:
+            existing = db.query(Recruiter).filter(
+                Recruiter.email == new_email,
+                Recruiter.id != recruiter.id,
+            ).first()
+            if existing:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Another account already uses this email address.",
+                )
+            recruiter.email = new_email
+            recruiter.is_admin = is_admin_email(new_email)
+
+    recruiter.name = clean_name[:100]
+    recruiter.company = ((body.company or "").strip() or "Recruitment Agency")[:100]
+    recruiter.phone = clean_phone[:30]
+    recruiter.job_title = (body.job_title or "").strip()[:100]
+    recruiter.location = (body.location or "").strip()[:120]
+    recruiter.linkedin = (body.linkedin or "").strip()[:255]
+    recruiter.bio = (body.bio or "").strip()[:1000]
+
+    db.add(AuditLog(
+        recruiter_id=recruiter.id,
+        action="Profile Updated",
+        ip_address=(request.client.host if request.client else "127.0.0.1")[:50],
+        user_agent=(request.headers.get("user-agent") or "")[:255],
+    ))
+    db.commit()
+    db.refresh(recruiter)
+    return _serialize_recruiter_profile(recruiter)
+
+
+@router.put("/me")
+@router.put("/profile")
+def update_user_profile(
+    request: Request,
+    body: ProfileUpdate,
+    recruiter: Recruiter = Depends(get_current_recruiter),
+    db: Session = Depends(get_db),
+):
+    return _apply_profile_update(request, body, recruiter, db)
