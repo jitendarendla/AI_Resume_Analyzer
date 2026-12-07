@@ -29,7 +29,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#fafafa] text-[#171717] flex flex-col items-center justify-center p-6">
+    <div className="min-h-screen text-[#171717] flex flex-col items-center justify-center p-6">
       <div className="w-full max-w-md space-y-6">
         <div className="flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5 text-[14px] font-medium text-[#171717] hover:opacity-80 transition-opacity">

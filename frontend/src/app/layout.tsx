@@ -1,5 +1,6 @@
 import './globals.css';
 import { AuthProvider } from '@/context/AuthContext';
+import ResumeBackground from '@/components/layout/ResumeBackground';
 
 export const metadata = {
   title: 'AI Resume Analyzer',
@@ -21,12 +22,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body
-        className="font-sans antialiased bg-[#fafafa] text-[#171717] selection:bg-[#2563eb] selection:text-white"
+        className="font-sans antialiased bg-[#fafafa] text-[#171717] selection:bg-[#2563eb] selection:text-white min-h-screen relative"
         suppressHydrationWarning
       >
-        <AuthProvider>
-          {children}
-        </AuthProvider>
+        <ResumeBackground />
+        <div className="relative z-10 min-h-screen">
+          <AuthProvider>
+            {children}
+          </AuthProvider>
+        </div>
       </body>
     </html>
   );

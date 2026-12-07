@@ -76,7 +76,7 @@ export default function DashboardPage() {
       : stats?.week_wise_trends || [];
 
   return (
-    <div className="min-h-screen bg-[#fafafa] text-[#171717] pb-24" suppressHydrationWarning>
+    <div className="min-h-screen text-[#171717] pb-24" suppressHydrationWarning>
       <Navbar />
 
       <main className="pt-24 max-w-[1440px] mx-auto px-6 space-y-8">

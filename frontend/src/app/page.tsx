@@ -184,7 +184,7 @@ export default function RootHomePage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#fafafa] text-[#171717] flex flex-col" suppressHydrationWarning>
+    <div className="min-h-screen text-[#171717] flex flex-col" suppressHydrationWarning>
       <Navbar />
 
       <main className="flex-1 pt-16">
