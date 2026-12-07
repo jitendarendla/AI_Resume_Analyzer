@@ -5,56 +5,58 @@ import Link from 'next/link';
 import Navbar from '@/components/layout/Navbar';
 import FloatingDock from '@/components/layout/FloatingDock';
 import { useAuth } from '@/context/AuthContext';
+import { api } from '@/lib/api';
 import {
   ArrowRight,
   FolderUp,
-  Cpu,
+  UserCheck,
   FileSpreadsheet,
-  ShieldCheck,
   Check,
   FolderPlus,
   UploadCloud,
   Search,
   Download,
-  Lock,
-  FileCheck2,
   Users,
   Briefcase,
   Layers,
+  Mail,
+  Send,
+  CheckCircle2,
+  AlertCircle,
 } from 'lucide-react';
 
 const CAPABILITIES = [
   {
     icon: FolderUp,
-    title: 'Parallel batch parsing',
+    title: 'Parallel batch uploads',
     description:
-      'Upload individual resumes or an entire folder into a named requisition. Background worker threads process PDF, DOCX, binary DOC, and TXT files concurrently without blocking your workspace.',
+      'Upload individual CVs or an entire folder of resumes into a named requisition. Every batch processes smoothly in the background while you continue reviewing candidates.',
     highlights: [
-      'Up to 1,000 files queued per batch',
-      'Live processed counter per folder session',
-      'Automatic handling for DOCX headers & tables',
+      'Up to 1,000 resumes queued per folder',
+      'Live progress counter per batch',
+      'Supports PDF, DOCX, DOC, and TXT files',
     ],
   },
   {
-    icon: Cpu,
-    title: 'Multi-stage field extraction',
+    icon: UserCheck,
+    title: 'Consistent candidate summaries',
     description:
-      'Pairs structured AI extraction with sub-millisecond regex & heuristic cleanup to normalize names, emails, phone numbers, physical locations, role titles, and full technical stacks.',
+      'Automatically organize candidate names, contact numbers, emails, locations, role titles, and core skills into one structured view ready for quick recruiter screening.',
     highlights: [
-      'Recovers PDF mailto links & wrapped emails',
-      'Filters MS Word style artifacts & noise',
-      'Normalizes US, EMEA & APAC city formats',
+      'Clean candidate cards and quick search',
+      'Side-by-side parsed fields and original text',
+      'Consistent 7-column spreadsheet mapping',
     ],
   },
   {
     icon: FileSpreadsheet,
-    title: 'Formatted Excel export',
+    title: 'Shareable Excel reports',
     description:
-      'Generate executive-ready 7-column .xlsx workbooks with frozen headers, clean typography, safe XML cell sanitization, and explicit column widths for hiring managers.',
+      'Download formatted .xlsx workbooks with clear headers, alternating rows, and clean spacing so hiring managers can review shortlists immediately without manual edits.',
     highlights: [
       'S.No, Name, Email, Phone, Location, Title, Skills',
-      'Formula-safe & control-character sanitized cells',
-      'Re-export anytime from Upload or Reports',
+      'Ready to share with clients or hiring leads',
+      'Re-download anytime from your Reports library',
     ],
   },
 ];
@@ -64,70 +66,44 @@ const WORKFLOW_STEPS = [
     step: '01',
     icon: FolderPlus,
     title: 'Name the batch',
-    body: 'Create a folder or requisition name—such as "SAP Ariba Q4" or "Backend Pipeline"—to keep every candidate grouped cleanly.',
+    body: 'Create a folder or requisition name so every candidate stays organized by role or hiring campaign.',
   },
   {
     step: '02',
     icon: UploadCloud,
-    title: 'Drop resume files',
-    body: 'Select PDF, DOCX, DOC, or TXT resumes directly from disk. Every upload is checked for file extension and magic-byte safety.',
+    title: 'Upload resume files',
+    body: 'Select PDF, DOCX, DOC, or TXT resumes directly from your computer into the active batch queue.',
   },
   {
     step: '03',
     icon: Search,
     title: 'Inspect & filter',
-    body: 'Search candidates by skill, email, or folder batch. Open any dossier to verify extracted details alongside the raw source text.',
+    body: 'Search candidates by skill, email, or folder batch, and open any profile card to review full details.',
   },
   {
     step: '04',
     icon: Download,
     title: 'Export .xlsx shortlist',
-    body: 'Download a cleanly styled 7-column Excel report for clients or hiring managers, with full download history logged.',
+    body: 'Download a cleanly formatted Excel workbook for hiring managers and keep your download history tracked.',
   },
 ];
 
-const EXTRACTED_FIELDS = [
+const WORKSPACE_HIGHLIGHTS = [
   {
-    field: 'Candidate Name',
-    detail: 'Isolated from top header lines, email handles, or filenames while filtering document boilerplate.',
+    label: 'Named Requisition Folders',
+    detail: 'Keep client submissions, campus drives, and role pipelines separated in clean batches.',
   },
   {
-    field: 'Email Address',
-    detail: 'Extracted from body text, DOCX headers/footers, PDF mailto annotations, and wrapped sidebar columns.',
+    label: 'Fast Candidate Filtering',
+    detail: 'Filter by batch folder, search across skills and contact info, and sort candidates in seconds.',
   },
   {
-    field: 'Mobile / Phone',
-    detail: 'Captures US and international dialing formats while rejecting employment date ranges.',
+    label: 'Full Batch & Export History',
+    detail: 'Track every uploaded batch and re-download past Excel reports whenever a hiring manager asks.',
   },
   {
-    field: 'Location',
-    detail: 'Resolves labeled locations and City, State / Country formats across North America, Europe, APAC, and MENA.',
-  },
-  {
-    field: 'Technology / Role Title',
-    detail: 'Maps primary discipline and acronym casing (SAP Ariba, QA Engineer, Senior Golang Developer, Data Engineer).',
-  },
-  {
-    field: 'Technical Skills',
-    detail: 'Normalizes languages, frameworks, cloud platforms, ERP modules, databases, and tooling tags.',
-  },
-];
-
-const SECURITY_GUARDS = [
-  {
-    icon: FileCheck2,
-    title: 'Magic-byte file validation & quarantine',
-    body: 'Every uploaded file (up to 10 MB) is inspected beyond its extension. Disguised executables and unsupported binaries are blocked and quarantined automatically.',
-  },
-  {
-    icon: Lock,
-    title: 'Per-recruiter tenant isolation',
-    body: 'Uploaded resumes, candidate dossiers, reports, and audit logs are strictly scoped to your authenticated recruiter account—never shared across workspaces.',
-  },
-  {
-    icon: ShieldCheck,
-    title: 'Google OAuth 2.0 & JWT security',
-    body: 'Sign in with Google or BCrypt-hashed credentials backed by access/refresh token rotation, server-side revocation, and rate-limited endpoints.',
+    label: 'Private Recruiter Workspaces',
+    detail: 'Every account maintains its own isolated folders, candidate dossiers, and report history.',
   },
 ];
 
@@ -140,43 +116,72 @@ const USE_CASES = [
   {
     icon: Users,
     title: 'In-house recruiting teams',
-    body: 'Consolidate job-board PDF exports and legacy Word CVs into searchable candidate lists grouped by open requisition.',
+    body: 'Consolidate job-board PDF exports and Word CVs into searchable candidate lists grouped by open requisition.',
   },
   {
     icon: Layers,
-    title: 'Enterprise ERP & engineering drives',
-    body: 'Screen specialized SAP, Cloud, DevOps, and Full Stack talent pools with accurate acronym titles and verified contact data.',
-  },
-];
-
-const FAQS = [
-  {
-    q: 'Which resume file formats are supported?',
-    a: 'You can upload .pdf, .docx, legacy binary .doc, and .txt resumes (up to 10 MB per file and up to 1,000 resumes per batch).',
-  },
-  {
-    q: 'Can other users see the resumes or Excel reports I upload?',
-    a: 'No. Every batch, candidate record, and export history entry is isolated by recruiter account on both the API and database query layer.',
-  },
-  {
-    q: 'What columns are included in the exported Excel sheet?',
-    a: 'Every .xlsx workbook exports a standardized Candidate Summary sheet with 7 columns: S.No, Candidate Name, Email ID, Phone Number, Location, Technology/Title, and Skills.',
-  },
-  {
-    q: 'Can I verify how a field was parsed from the original resume?',
-    a: 'Yes. Open any candidate from the Candidates table to inspect parsed fields side-by-side with the extracted Source text tab.',
+    title: 'High-volume hiring drives',
+    body: 'Organize campus recruitment, walk-in drives, and contractor bench rosters without manual spreadsheet entry.',
   },
 ];
 
 export default function RootHomePage() {
-  const { token } = useAuth();
+  const { user, token } = useAuth();
   const [mounted, setMounted] = useState(false);
+
+  const [faqName, setFaqName] = useState('');
+  const [faqEmail, setFaqEmail] = useState('');
+  const [faqMessage, setFaqMessage] = useState('');
+  const [sendingFaq, setSendingFaq] = useState(false);
+  const [faqError, setFaqError] = useState('');
+  const [faqSuccess, setFaqSuccess] = useState('');
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
+  useEffect(() => {
+    if (user) {
+      setFaqName((prev) => prev || user.full_name || user.name || '');
+      setFaqEmail((prev) => prev || user.email || '');
+    }
+  }, [user]);
+
   const isAuthed = mounted && Boolean(token);
+
+  const handleFaqSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFaqError('');
+    setFaqSuccess('');
+
+    if (faqName.trim().length < 2) {
+      setFaqError('Please enter your name (at least 2 characters).');
+      return;
+    }
+    if (!faqEmail.trim() || !faqEmail.includes('@')) {
+      setFaqError('Please enter a valid email address.');
+      return;
+    }
+    if (faqMessage.trim().length < 5) {
+      setFaqError('Please enter your question (at least 5 characters).');
+      return;
+    }
+
+    setSendingFaq(true);
+    try {
+      const res = await api.post('/api/auth/faq-email', {
+        name: faqName.trim(),
+        email: faqEmail.trim(),
+        message: faqMessage.trim(),
+      });
+      setFaqSuccess(res.data?.message || 'Your question has been sent. We will reply to your email shortly.');
+      setFaqMessage('');
+    } catch (err: any) {
+      setFaqError(err.response?.data?.detail || 'Could not send your question right now. Please try again.');
+    } finally {
+      setSendingFaq(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-[#fafafa] text-[#171717] flex flex-col" suppressHydrationWarning>
@@ -188,7 +193,7 @@ export default function RootHomePage() {
           <div className="max-w-2xl mx-auto text-center space-y-6">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-[rgba(23,23,23,0.1)] text-[12px] text-[#525252] shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
               <span className="w-1.5 h-1.5 rounded-full bg-[#2563eb]" />
-              <span>Bulk resume parsing &amp; Excel reporting</span>
+              <span>Bulk resume screening &amp; Excel reporting</span>
             </div>
 
             <h1 className="text-[36px] sm:text-[48px] lg:text-[54px] font-medium leading-[1.08] tracking-[-0.025em] text-[#171717]">
@@ -196,7 +201,7 @@ export default function RootHomePage() {
             </h1>
 
             <p className="text-[16px] sm:text-[18px] leading-[1.6] text-[#525252] max-w-xl mx-auto">
-              Upload PDF, DOCX, DOC, and TXT resume batches into named folders. Extract names, contact details, locations, titles, and skills into a formatted 7-column Excel workbook.
+              Upload PDF, DOCX, DOC, and TXT resume batches into named folders. Organize names, contact details, locations, titles, and skills into a formatted 7-column Excel workbook.
             </p>
 
             <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
@@ -252,7 +257,7 @@ export default function RootHomePage() {
               Built for high-volume recruiting batches
             </h2>
             <p className="text-[14px] text-[#525252] leading-[1.6]">
-              Replace manual copy-pasting from disparate CVs with a single batch queue, verification view, and Excel export pipeline.
+              Replace manual copy-pasting from disparate CVs with a single batch queue, verification view, and Excel export workflow.
             </p>
           </div>
 
@@ -286,60 +291,28 @@ export default function RootHomePage() {
           </div>
         </section>
 
-        {/* Extracted Schema & Security Controls */}
+        {/* Recruiter Workspace Benefits */}
         <section className="max-w-[1440px] mx-auto px-6 py-16 border-t border-[rgba(23,23,23,0.08)]">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
-            {/* Left: Extracted Fields */}
-            <div className="p-6 sm:p-8 rounded-xl bg-white border border-[rgba(23,23,23,0.08)] shadow-[0_1px_2px_rgba(0,0,0,0.04)] space-y-5">
-              <div className="space-y-1.5">
-                <h2 className="text-[20px] font-medium text-[#171717]">What gets extracted from every resume</h2>
-                <p className="text-[13px] text-[#525252]">
-                  Normalized fields mapped directly to your candidate table and 7-column .xlsx summary
-                </p>
-              </div>
-
-              <div className="divide-y divide-[rgba(23,23,23,0.06)]">
-                {EXTRACTED_FIELDS.map((item) => (
-                  <div key={item.field} className="py-3 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4">
-                    <span className="text-[13px] font-medium text-[#171717] sm:w-44 shrink-0">
-                      {item.field}
-                    </span>
-                    <span className="text-[13px] text-[#525252] leading-[1.5]">
-                      {item.detail}
-                    </span>
-                  </div>
-                ))}
-              </div>
+          <div className="p-6 sm:p-8 rounded-xl bg-white border border-[rgba(23,23,23,0.08)] shadow-[0_1px_2px_rgba(0,0,0,0.04)] grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div className="lg:col-span-5 space-y-3">
+              <h2 className="text-[22px] sm:text-[24px] font-medium text-[#171717]">
+                From messy CV folders to client-ready shortlists
+              </h2>
+              <p className="text-[14px] text-[#525252] leading-[1.6]">
+                Stop opening dozens of individual documents just to collect phone numbers, emails, and locations into a tracker. Upload your entire role folder once and export a clean workbook ready for hiring leads.
+              </p>
             </div>
 
-            {/* Right: Security & Governance */}
-            <div className="p-6 sm:p-8 rounded-xl bg-white border border-[rgba(23,23,23,0.08)] shadow-[0_1px_2px_rgba(0,0,0,0.04)] space-y-5">
-              <div className="space-y-1.5">
-                <h2 className="text-[20px] font-medium text-[#171717]">Security and workspace isolation</h2>
-                <p className="text-[13px] text-[#525252]">
-                  Built with upload validation, isolated recruiter workspaces, and complete audit trails
-                </p>
-              </div>
-
-              <div className="space-y-4">
-                {SECURITY_GUARDS.map((guard) => {
-                  const Icon = guard.icon;
-                  return (
-                    <div
-                      key={guard.title}
-                      className="p-4 rounded-lg bg-[#fafafa] border border-[rgba(23,23,23,0.06)] flex items-start gap-3.5"
-                    >
-                      <div className="w-8 h-8 rounded-md bg-white border border-[rgba(23,23,23,0.08)] flex items-center justify-center text-[#171717] shrink-0 mt-0.5">
-                        <Icon className="w-4 h-4" strokeWidth={1.5} />
-                      </div>
-                      <div className="space-y-1">
-                        <h3 className="text-[14px] font-medium text-[#171717]">{guard.title}</h3>
-                        <p className="text-[13px] text-[#525252] leading-[1.55]">{guard.body}</p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {WORKSPACE_HIGHLIGHTS.map((item) => (
+                <div
+                  key={item.label}
+                  className="p-4 rounded-lg bg-[#fafafa] border border-[rgba(23,23,23,0.06)] space-y-1.5"
+                >
+                  <h3 className="text-[14px] font-medium text-[#171717]">{item.label}</h3>
+                  <p className="text-[13px] text-[#525252] leading-[1.55]">{item.detail}</p>
+                </div>
+              ))}
             </div>
           </div>
         </section>
@@ -381,7 +354,7 @@ export default function RootHomePage() {
           <div className="max-w-xl space-y-2">
             <h2 className="text-[24px] sm:text-[28px] font-medium text-[#171717]">Designed for everyday recruiting teams</h2>
             <p className="text-[14px] text-[#525252] leading-[1.6]">
-              Practical tooling for teams managing technical bench rosters, agency submissions, and hiring campaigns.
+              Practical tooling for teams managing consultant rosters, agency submissions, and active requisitions.
             </p>
           </div>
 
@@ -402,25 +375,92 @@ export default function RootHomePage() {
           </div>
         </section>
 
-        {/* FAQ */}
-        <section className="max-w-[1440px] mx-auto px-6 py-16 border-t border-[rgba(23,23,23,0.08)] space-y-8">
-          <div className="max-w-xl space-y-2">
-            <h2 className="text-[24px] font-medium text-[#171717]">Common questions</h2>
-            <p className="text-[14px] text-[#525252]">
-              Quick answers about supported formats, data isolation, and report exports.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {FAQS.map((item) => (
-              <div
-                key={item.q}
-                className="p-6 rounded-xl bg-white border border-[rgba(23,23,23,0.08)] shadow-[0_1px_2px_rgba(0,0,0,0.04)] space-y-2"
-              >
-                <h3 className="text-[15px] font-medium text-[#171717]">{item.q}</h3>
-                <p className="text-[13px] text-[#525252] leading-[1.6]">{item.a}</p>
+        {/* Ask / Email FAQ */}
+        <section id="faq" className="max-w-[1440px] mx-auto px-6 py-16 border-t border-[rgba(23,23,23,0.08)]">
+          <div className="p-6 sm:p-8 rounded-xl bg-white border border-[rgba(23,23,23,0.08)] shadow-[0_1px_2px_rgba(0,0,0,0.04)] grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div className="lg:col-span-5 space-y-3">
+              <div className="w-9 h-9 rounded-lg bg-[#f4f4f5] border border-[rgba(23,23,23,0.08)] flex items-center justify-center text-[#171717]">
+                <Mail className="w-4 h-4" strokeWidth={1.5} />
               </div>
-            ))}
+              <h2 className="text-[24px] font-medium text-[#171717]">Questions? Ask by email</h2>
+              <p className="text-[14px] text-[#525252] leading-[1.6]">
+                Have questions about batch uploads, supported resume layouts, team accounts, or Excel exports? Send your question directly and our team will reply to your email.
+              </p>
+            </div>
+
+            <form onSubmit={handleFaqSubmit} className="lg:col-span-7 space-y-4">
+              {faqError && (
+                <div className="p-3 rounded-lg bg-[#fef2f2] border border-[#fecaca] text-[#dc2626] text-[13px] flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                  <span>{faqError}</span>
+                </div>
+              )}
+
+              {faqSuccess && (
+                <div className="p-3 rounded-lg bg-[#ecfdf5] border border-[#a7f3d0] text-[#059669] text-[13px] flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                  <span>{faqSuccess}</span>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label htmlFor="faq-name" className="block text-[13px] text-[#525252]">
+                    Your name
+                  </label>
+                  <input
+                    id="faq-name"
+                    type="text"
+                    required
+                    value={faqName}
+                    onChange={(e) => setFaqName(e.target.value)}
+                    placeholder="Full name"
+                    className="w-full h-10 bg-white border border-[rgba(23,23,23,0.12)] text-[#171717] px-3 rounded-lg focus:outline-none focus:border-[#2563eb] text-[14px]"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label htmlFor="faq-email" className="block text-[13px] text-[#525252]">
+                    Email address
+                  </label>
+                  <input
+                    id="faq-email"
+                    type="email"
+                    required
+                    value={faqEmail}
+                    onChange={(e) => setFaqEmail(e.target.value)}
+                    placeholder="name@company.com"
+                    className="w-full h-10 bg-white border border-[rgba(23,23,23,0.12)] text-[#171717] px-3 rounded-lg focus:outline-none focus:border-[#2563eb] text-[14px]"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="faq-message" className="block text-[13px] text-[#525252]">
+                  Your question
+                </label>
+                <textarea
+                  id="faq-message"
+                  rows={3}
+                  required
+                  value={faqMessage}
+                  onChange={(e) => setFaqMessage(e.target.value)}
+                  placeholder="Write your question here..."
+                  className="w-full bg-white border border-[rgba(23,23,23,0.12)] text-[#171717] p-3 rounded-lg focus:outline-none focus:border-[#2563eb] text-[14px] resize-y"
+                />
+              </div>
+
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  disabled={sendingFaq}
+                  className="sleek-btn-primary h-10 px-5 text-[14px] cursor-pointer disabled:opacity-50"
+                >
+                  <Send className="w-4 h-4" strokeWidth={1.5} />
+                  <span>{sendingFaq ? 'Sending...' : 'Send question'}</span>
+                </button>
+              </div>
+            </form>
           </div>
         </section>
 
@@ -432,7 +472,7 @@ export default function RootHomePage() {
                 Ready to convert your next resume folder?
               </h2>
               <p className="text-[14px] text-[#525252]">
-                Sign in with Google or create a recruiter workspace to parse candidates and export your first .xlsx report.
+                Create a recruiter workspace to parse candidates and export your first 7-column .xlsx report.
               </p>
             </div>
 
@@ -467,7 +507,7 @@ export default function RootHomePage() {
               <span>AI Resume Analyzer</span>
             </div>
             <p className="text-[12px] text-[#737373]">
-              Bulk CV extraction, candidate dossiers, and structured 7-column Excel reports.
+              Bulk CV screening, candidate dossiers, and structured 7-column Excel reports.
             </p>
           </div>
 

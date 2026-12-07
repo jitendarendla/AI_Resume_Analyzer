@@ -23,7 +23,7 @@ from app.schemas.schemas import (
     RecruiterLogin,
     Token,
 )
-from app.services.email_service import send_resend_otp_email
+from app.services.email_service import send_resend_otp_email, send_faq_inquiry_email
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
@@ -562,6 +562,19 @@ def _apply_profile_update(
     db.commit()
     db.refresh(recruiter)
     return _serialize_recruiter_profile(recruiter)
+
+
+class FaqEmailRequest(BaseModel):
+    name: str = Field(..., min_length=2, max_length=100)
+    email: EmailStr
+    message: str = Field(..., min_length=5, max_length=2000)
+
+
+@router.post("/faq-email")
+@limiter.limit("5/minute")
+def send_faq_question(request: Request, body: FaqEmailRequest):
+    send_faq_inquiry_email(body.name.strip(), body.email.strip(), body.message.strip())
+    return {"message": "Your question has been sent. We will reply to your email shortly."}
 
 
 @router.put("/me")

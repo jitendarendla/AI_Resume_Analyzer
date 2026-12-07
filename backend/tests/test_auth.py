@@ -227,3 +227,24 @@ def test_profile_update_persists_mobile_and_fields():
     assert me_res.status_code == 200
     assert me_res.json()["phone"] == "+1 512 555 0199"
     assert me_res.json()["email"] == updated_email
+
+
+def test_faq_email_endpoint_validates_and_dispatches():
+    bad_res = client.post(
+        "/api/auth/faq-email",
+        json={"name": "A", "email": "not-an-email", "message": "Hi"},
+    )
+    assert bad_res.status_code == 422
+
+    with patch("app.routers.auth.send_faq_inquiry_email", return_value={"status": "sent"}) as mock_send:
+        ok_res = client.post(
+            "/api/auth/faq-email",
+            json={
+                "name": "Recruiter One",
+                "email": "recruiter1@example.com",
+                "message": "Can we upload 500 resumes in a single batch?",
+            },
+        )
+    assert ok_res.status_code == 200
+    assert "sent" in ok_res.json()["message"].lower()
+    mock_send.assert_called_once()
