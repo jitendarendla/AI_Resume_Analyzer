@@ -34,7 +34,7 @@ export default function ResumeBackground() {
       {/* Editorial large resume symbol watermark anchored right */}
       <svg
         viewBox="0 0 320 400"
-        className="hidden md:block absolute -right-10 top-24 w-[360px] lg:w-[440px] h-auto opacity-[0.05] text-[#171717]"
+        className="hidden md:block absolute -right-10 top-24 w-[360px] lg:w-[440px] h-auto opacity-[0.05] text-[#171717] animate-float-slow"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
       >
@@ -66,7 +66,7 @@ export default function ResumeBackground() {
       {/* Balancing smaller resume symbol anchored bottom-left */}
       <svg
         viewBox="0 0 240 300"
-        className="hidden lg:block absolute -left-8 bottom-8 w-[260px] h-auto opacity-[0.04] text-[#171717] -rotate-6"
+        className="hidden lg:block absolute -left-8 bottom-8 w-[260px] h-auto opacity-[0.04] text-[#171717] -rotate-6 animate-float-slow-reverse"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
       >

@@ -28,6 +28,7 @@
 html {
   background-color: var(--surface-bg);
   color: var(--text-primary);
+  scroll-behavior: smooth;
 }
 
 body {
@@ -132,6 +133,80 @@ input, select, textarea, label, button {
 
   .btn-secondary:active {
     transform: scale(0.98);
+  }
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes routeFadeIn {
+  from {
+    opacity: 0.78;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-9px);
+  }
+}
+
+@layer utilities {
+  .animate-fade-up {
+    animation: fadeUp 320ms var(--ease-unslop) both;
+  }
+
+  .animate-route-in {
+    animation: routeFadeIn 220ms var(--ease-unslop) both;
+  }
+
+  .animate-pop-in {
+    animation: popIn 180ms var(--ease-unslop) both;
+  }
+
+  .animate-float-slow {
+    animation: floatSlow 14s ease-in-out infinite;
+  }
+
+  .animate-float-slow-reverse {
+    animation: floatSlow 18s ease-in-out infinite reverse;
+  }
+
+  .hover-lift {
+    transition: transform 180ms var(--ease-unslop), box-shadow 180ms var(--ease-unslop), border-color 180ms var(--ease-unslop);
+  }
+
+  .hover-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+    border-color: rgba(23, 23, 23, 0.14);
   }
 }
 

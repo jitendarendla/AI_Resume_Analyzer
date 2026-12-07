@@ -122,7 +122,7 @@ export default function Navbar() {
               </button>
 
               {menuOpen && (
-                <div className="absolute right-0 mt-2 w-60 rounded-xl bg-white border border-[rgba(23,23,23,0.1)] p-1.5 z-50 shadow-[0_8px_24px_rgba(0,0,0,0.08)]">
+                <div className="absolute right-0 mt-2 w-60 rounded-xl bg-white border border-[rgba(23,23,23,0.1)] p-1.5 z-50 shadow-[0_8px_24px_rgba(0,0,0,0.08)] animate-pop-in">
                   <div className="px-3 py-2.5 border-b border-[rgba(23,23,23,0.08)] mb-1">
                     <p className="text-[13px] font-medium text-[#171717] truncate">
                       {user.full_name || user.name}

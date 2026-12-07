@@ -52,7 +52,7 @@ export default function CandidateModal({ candidate, onClose }: CandidateModalPro
       aria-modal="true"
       aria-label={`Candidate dossier for ${candidateName}`}
     >
-      <div className="relative w-full max-w-3xl max-h-[90vh] bg-white border border-[rgba(23,23,23,0.12)] rounded-2xl overflow-hidden flex flex-col text-[#171717] shadow-[0_16px_48px_rgba(0,0,0,0.12)]">
+      <div className="relative w-full max-w-3xl max-h-[90vh] bg-white border border-[rgba(23,23,23,0.12)] rounded-2xl overflow-hidden flex flex-col text-[#171717] shadow-[0_16px_48px_rgba(0,0,0,0.12)] animate-pop-in">
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 border-b border-[rgba(23,23,23,0.08)] bg-white">
           <div className="flex items-center gap-3 min-w-0">

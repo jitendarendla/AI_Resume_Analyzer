@@ -190,7 +190,7 @@ export default function RootHomePage() {
       <main className="flex-1 pt-16">
         {/* Centered Hero */}
         <section className="max-w-[1440px] mx-auto px-6 py-20 sm:py-24 lg:py-28">
-          <div className="max-w-2xl mx-auto text-center space-y-6">
+          <div className="max-w-2xl mx-auto text-center space-y-6 animate-fade-up">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-[rgba(23,23,23,0.1)] text-[12px] text-[#525252] shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
               <span className="w-1.5 h-1.5 rounded-full bg-[#2563eb]" />
               <span>Bulk resume screening &amp; Excel reporting</span>
@@ -267,7 +267,7 @@ export default function RootHomePage() {
               return (
                 <div
                   key={cap.title}
-                  className="p-6 rounded-xl bg-white border border-[rgba(23,23,23,0.08)] shadow-[0_1px_2px_rgba(0,0,0,0.04)] flex flex-col justify-between space-y-5"
+                  className="p-6 rounded-xl bg-white border border-[rgba(23,23,23,0.08)] shadow-[0_1px_2px_rgba(0,0,0,0.04)] flex flex-col justify-between space-y-5 hover-lift"
                 >
                   <div className="space-y-3">
                     <div className="w-9 h-9 rounded-lg bg-[#f4f4f5] border border-[rgba(23,23,23,0.08)] flex items-center justify-center text-[#171717]">
@@ -335,7 +335,7 @@ export default function RootHomePage() {
               return (
                 <div
                   key={item.step}
-                  className="p-6 rounded-xl bg-white border border-[rgba(23,23,23,0.08)] shadow-[0_1px_2px_rgba(0,0,0,0.04)] flex flex-col space-y-3"
+                  className="p-6 rounded-xl bg-white border border-[rgba(23,23,23,0.08)] shadow-[0_1px_2px_rgba(0,0,0,0.04)] flex flex-col space-y-3 hover-lift"
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-[12px] font-mono tabular-nums text-[#1d4ed8]">{item.step}</span>
@@ -364,7 +364,7 @@ export default function RootHomePage() {
               return (
                 <div
                   key={uc.title}
-                  className="p-6 rounded-xl bg-white border border-[rgba(23,23,23,0.08)] shadow-[0_1px_2px_rgba(0,0,0,0.04)] space-y-3"
+                  className="p-6 rounded-xl bg-white border border-[rgba(23,23,23,0.08)] shadow-[0_1px_2px_rgba(0,0,0,0.04)] space-y-3 hover-lift"
                 >
                   <Icon className="w-4 h-4 text-[#1d4ed8]" strokeWidth={1.5} />
                   <h3 className="text-[15px] font-medium text-[#171717]">{uc.title}</h3>

@@ -1,6 +1,7 @@
 import './globals.css';
 import { AuthProvider } from '@/context/AuthContext';
 import ResumeBackground from '@/components/layout/ResumeBackground';
+import PageTransition from '@/components/layout/PageTransition';
 
 export const metadata = {
   title: 'AI Resume Analyzer',
@@ -28,7 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ResumeBackground />
         <div className="relative z-10 min-h-screen">
           <AuthProvider>
-            {children}
+            <PageTransition>{children}</PageTransition>
           </AuthProvider>
         </div>
       </body>
