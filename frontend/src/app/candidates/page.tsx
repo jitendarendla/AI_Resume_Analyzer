@@ -12,8 +12,8 @@ export default function CandidatesPage() {
   const [candidates, setCandidates] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [minAts, setMinAts] = useState(0);
-  const [sortBy, setSortBy] = useState('ats_score');
+  const [minScore, setMinScore] = useState(0);
+  const [sortBy, setSortBy] = useState('overall_score');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const [selectedFolder, setSelectedFolder] = useState('All Folders');
   const [selectedDomain, setSelectedDomain] = useState('All Fields');
@@ -38,7 +38,7 @@ export default function CandidatesPage() {
     } else {
       setLoading(false);
     }
-  }, [token, search, minAts, sortBy, sortOrder, selectedFolder, selectedDomain, page, pageSize]);
+  }, [token, search, minScore, sortBy, sortOrder, selectedFolder, selectedDomain, page, pageSize]);
 
   const fetchFolders = async () => {
     try {
@@ -63,7 +63,7 @@ export default function CandidatesPage() {
         sort_order: sortOrder,
       };
       if (search) params.search = search;
-      if (minAts > 0) params.min_ats_score = minAts;
+      if (minScore > 0) params.min_score = minScore;
       if (selectedFolder && selectedFolder !== 'All Folders') {
         params.report_name = selectedFolder;
       }
@@ -167,10 +167,10 @@ export default function CandidatesPage() {
             </select>
 
             <select
-              aria-label="Filter by minimum ATS score"
-              value={minAts}
+              aria-label="Filter by minimum score"
+              value={minScore}
               onChange={(e) => {
-                setMinAts(Number(e.target.value));
+                setMinScore(Number(e.target.value));
                 setPage(1);
               }}
               className="h-9 px-3 rounded-lg bg-[#fafafa] border border-[rgba(23,23,23,0.12)] text-[13px] text-[#171717] focus:outline-none focus:border-[#2563eb] cursor-pointer"
@@ -191,8 +191,6 @@ export default function CandidatesPage() {
               }}
               className="h-9 px-3 rounded-lg bg-[#fafafa] border border-[rgba(23,23,23,0.12)] text-[13px] text-[#171717] focus:outline-none focus:border-[#2563eb] cursor-pointer"
             >
-              <option value="ats_score-desc" className="bg-white">ATS score: high to low</option>
-              <option value="ats_score-asc" className="bg-white">ATS score: low to high</option>
               <option value="overall_score-desc" className="bg-white">Overall score: high to low</option>
               <option value="overall_score-asc" className="bg-white">Overall score: low to high</option>
               <option value="experience-desc" className="bg-white">Experience: high to low</option>
@@ -225,7 +223,6 @@ export default function CandidatesPage() {
                   <th className="py-3 px-4">#</th>
                   <th className="py-3 px-4">Candidate</th>
                   <th className="py-3 px-4">Field & role</th>
-                  <th className="py-3 px-4 text-right">ATS score</th>
                   <th className="py-3 px-4 text-right">Overall score</th>
                   <th className="py-3 px-4">Experience</th>
                   <th className="py-3 px-4">Skills</th>
@@ -235,13 +232,12 @@ export default function CandidatesPage() {
               <tbody className="divide-y divide-[rgba(23,23,23,0.06)] text-[13px] text-[#171717]">
                 {loading ? (
                   <tr>
-                    <td colSpan={8} className="p-12 text-center text-[#737373]">
+                    <td colSpan={7} className="p-12 text-center text-[#737373]">
                       Loading candidate records
                     </td>
                   </tr>
                 ) : candidates.length > 0 ? (
                   candidates.map((candidate, idx) => {
-                    const atsScore = candidate.match?.ats_score ?? candidate.ats_score;
                     const overallScore = candidate.evaluation?.overall_score;
                     const domainLabel = candidate.domain || candidate.evaluation?.domain || 'General';
                     return (
@@ -267,10 +263,6 @@ export default function CandidatesPage() {
                           <p className="text-[12px] text-[#737373] truncate max-w-[200px]">
                             {domainLabel} · {candidate.location || 'Location unspecified'}
                           </p>
-                        </td>
-
-                        <td className="py-3.5 px-4 text-right font-mono tabular-nums text-[#1d4ed8] font-medium">
-                          {atsScore !== undefined && atsScore !== null ? `${atsScore}%` : '--'}
                         </td>
 
                         <td className="py-3.5 px-4 text-right font-mono tabular-nums text-[#171717] font-medium">
@@ -320,7 +312,7 @@ export default function CandidatesPage() {
                   })
                 ) : (
                   <tr>
-                    <td colSpan={8} className="p-12 text-center text-[#737373]">
+                    <td colSpan={7} className="p-12 text-center text-[#737373]">
                       No candidates match the current filters
                     </td>
                   </tr>

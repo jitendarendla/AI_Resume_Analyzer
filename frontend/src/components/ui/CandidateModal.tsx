@@ -48,7 +48,6 @@ export default function CandidateModal({ candidate, onClose }: CandidateModalPro
     ? `${department || domain} Department`
     : department || cleanEduDisplay || 'Qualification not specified';
   const overallScore = evaluation.overall_score ?? 0;
-  const atsScore = candidate.match?.ats_score ?? candidate.ats_score ?? 0;
   const grade =
     evaluation.grade ||
     (overallScore >= 80 ? 'Strong' : overallScore >= 60 ? 'Developing' : 'Needs Improvement');
@@ -90,9 +89,6 @@ export default function CandidateModal({ candidate, onClose }: CandidateModalPro
                 <h2 className="text-[18px] font-medium text-[#171717] truncate">{candidateName}</h2>
                 <span className="px-2 py-0.5 rounded-md bg-[#f4f4f5] border border-[rgba(23,23,23,0.08)] text-[11px] font-medium text-[#525252]">
                   {domain}
-                </span>
-                <span className={`px-2 py-0.5 rounded-md border text-[11px] font-mono font-medium ${getScoreBadgeClass(atsScore)}`}>
-                  ATS: {atsScore}%
                 </span>
                 <span className={`px-2 py-0.5 rounded-md border text-[11px] font-mono font-medium ${getScoreBadgeClass(overallScore)}`}>
                   Overall: {overallScore}% · {grade}
@@ -173,29 +169,27 @@ export default function CandidateModal({ candidate, onClose }: CandidateModalPro
             <>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="p-5 rounded-xl bg-white border border-[rgba(23,23,23,0.08)] flex flex-col justify-between space-y-4">
-                  <div className="space-y-3">
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="p-3 rounded-lg bg-[#fafafa] border border-[rgba(23,23,23,0.08)]">
-                        <h3 className="text-[11px] font-medium text-[#737373]">ATS score</h3>
-                        <span className="text-[24px] font-mono font-medium text-[#1d4ed8] tabular-nums block mt-1">
-                          {atsScore}%
-                        </span>
-                      </div>
-                      <div className="p-3 rounded-lg bg-[#fafafa] border border-[rgba(23,23,23,0.08)]">
-                        <h3 className="text-[11px] font-medium text-[#737373]">Overall score</h3>
-                        <span className="text-[24px] font-mono font-medium text-[#171717] tabular-nums block mt-1">
-                          {overallScore}%
-                        </span>
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-[12px] font-medium text-[#737373]">Overall candidate score</h3>
+                    <div className="flex items-baseline gap-2.5 mt-2">
+                      <span className="text-[32px] font-mono font-medium text-[#171717] tabular-nums">
+                        {overallScore}%
+                      </span>
                       <span className={`px-2 py-0.5 rounded-md border text-[11px] font-medium ${getScoreBadgeClass(overallScore)}`}>
                         {grade}
                       </span>
-                      <span className="text-[11px] text-[#737373]">
-                        {isStudent ? `Dept: ${department || domain}` : `Qual: ${evaluation.qualification_level || cleanEduDisplay || 'General'}`}
-                      </span>
                     </div>
+                    <p className="text-[12px] text-[#525252] mt-2">
+                      {isStudent ? (
+                        <>
+                          Department: <span className="text-[#171717] font-medium">{department || domain}</span>
+                        </>
+                      ) : (
+                        <>
+                          Qualification: <span className="text-[#171717] font-medium">{evaluation.qualification_level || cleanEduDisplay || 'General'}</span>
+                        </>
+                      )}
+                    </p>
                   </div>
 
                   {strengths.length > 0 && (

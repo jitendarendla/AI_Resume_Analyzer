@@ -152,10 +152,11 @@ def get_candidates(
     page: int = Query(1, ge=1),
     limit: int = Query(50, ge=1, le=5000),
     search: Optional[str] = Query(None),
+    min_score: float = Query(0.0),
     min_ats_score: float = Query(0.0),
     report_name: Optional[str] = Query(None),
     domain: Optional[str] = Query(None),
-    sort_by: str = Query("ats_score"),
+    sort_by: str = Query("overall_score"),
     sort_order: str = Query("desc"),
     recruiter: Recruiter = Depends(get_current_recruiter),
     db: Session = Depends(get_db)
@@ -225,20 +226,28 @@ def get_candidates(
     else:
         query = query.order_by(asc(order_col))
 
-    total = query.count()
-    if sort_by == "overall_score":
+    min_overall_filter = min_score if min_score > 0 else 0.0
+    if sort_by == "overall_score" or min_overall_filter > 0:
         all_candidates = query.all()
         enriched = [_enrich_candidate_response(cand) for cand in all_candidates]
-        enriched.sort(
-            key=lambda c: c.evaluation.overall_score if c.evaluation else 0.0,
-            reverse=(sort_order == "desc"),
-        )
+        if min_overall_filter > 0:
+            enriched = [
+                c for c in enriched
+                if (c.evaluation.overall_score if c.evaluation else 0.0) >= min_overall_filter
+            ]
+        if sort_by == "overall_score":
+            enriched.sort(
+                key=lambda c: c.evaluation.overall_score if c.evaluation else 0.0,
+                reverse=(sort_order == "desc"),
+            )
+        total = len(enriched)
         page_slice = enriched[(page - 1) * limit : page * limit]
         for idx, item in enumerate(page_slice, start=(page - 1) * limit + 1):
             if item.match:
                 item.match.ranking = idx
         results = page_slice
     else:
+        total = query.count()
         candidates = query.offset((page - 1) * limit).limit(limit).all()
         results = [
             _enrich_candidate_response(cand, ranking=idx)
