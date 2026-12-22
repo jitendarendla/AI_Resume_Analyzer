@@ -213,19 +213,12 @@ export default function RootHomePage() {
                 <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
               </Link>
 
-              {isAuthed ? (
+              {isAuthed && (
                 <Link
                   href="/dashboard"
                   className="btn-secondary h-11 px-5 text-[14px]"
                 >
                   Open dashboard
-                </Link>
-              ) : (
-                <Link
-                  href="/login"
-                  className="btn-secondary h-11 px-5 text-[14px]"
-                >
-                  Sign in
                 </Link>
               )}
             </div>
@@ -484,12 +477,14 @@ export default function RootHomePage() {
                 <span>{isAuthed ? 'Upload resumes' : 'Create account'}</span>
                 <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
               </Link>
-              <Link
-                href={isAuthed ? '/reports' : '/login'}
-                className="btn-secondary h-10 px-4 text-[14px]"
-              >
-                {isAuthed ? 'View reports' : 'Sign in'}
-              </Link>
+              {isAuthed && (
+                <Link
+                  href="/reports"
+                  className="btn-secondary h-10 px-4 text-[14px]"
+                >
+                  View reports
+                </Link>
+              )}
             </div>
           </div>
         </section>
@@ -531,14 +526,9 @@ export default function RootHomePage() {
                 </Link>
               </>
             ) : (
-              <>
-                <Link href="/login" className="hover:text-[#171717] transition-colors duration-150">
-                  Sign in
-                </Link>
-                <Link href="/register" className="hover:text-[#171717] transition-colors duration-150">
-                  Create account
-                </Link>
-              </>
+              <Link href="/register" className="hover:text-[#171717] transition-colors duration-150">
+                Create account
+              </Link>
             )}
           </div>
         </div>
