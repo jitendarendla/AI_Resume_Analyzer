@@ -16,6 +16,7 @@ export default function CandidatesPage() {
   const [sortBy, setSortBy] = useState('ats_score');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const [selectedFolder, setSelectedFolder] = useState('All Folders');
+  const [selectedDomain, setSelectedDomain] = useState('All Fields');
   const [availableFolders, setAvailableFolders] = useState<string[]>(['All Folders']);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -37,7 +38,7 @@ export default function CandidatesPage() {
     } else {
       setLoading(false);
     }
-  }, [token, search, minAts, sortBy, sortOrder, selectedFolder, page, pageSize]);
+  }, [token, search, minAts, sortBy, sortOrder, selectedFolder, selectedDomain, page, pageSize]);
 
   const fetchFolders = async () => {
     try {
@@ -65,6 +66,9 @@ export default function CandidatesPage() {
       if (minAts > 0) params.min_ats_score = minAts;
       if (selectedFolder && selectedFolder !== 'All Folders') {
         params.report_name = selectedFolder;
+      }
+      if (selectedDomain && selectedDomain !== 'All Fields') {
+        params.domain = selectedDomain;
       }
 
       const response = await api.get('/api/analysis/candidates', { params });
@@ -134,6 +138,35 @@ export default function CandidatesPage() {
             </select>
 
             <select
+              aria-label="Filter by field"
+              value={selectedDomain}
+              onChange={(e) => {
+                setSelectedDomain(e.target.value);
+                setPage(1);
+              }}
+              className="h-9 px-3 rounded-lg bg-[#fafafa] border border-[rgba(23,23,23,0.12)] text-[13px] text-[#171717] focus:outline-none focus:border-[#2563eb] cursor-pointer"
+            >
+              {[
+                'All Fields',
+                'Software & IT',
+                'Data & AI',
+                'Finance & Accounting',
+                'Marketing & Sales',
+                'HR & Operations',
+                'Healthcare & Life Sciences',
+                'Core Engineering',
+                'Design & Media',
+                'Education & Teaching',
+                'Legal & Compliance',
+                'General',
+              ].map((d) => (
+                <option key={d} value={d} className="bg-white text-[#171717]">
+                  {d}
+                </option>
+              ))}
+            </select>
+
+            <select
               aria-label="Filter by minimum ATS score"
               value={minAts}
               onChange={(e) => {
@@ -189,8 +222,8 @@ export default function CandidatesPage() {
                 <tr className="bg-[#fafafa] border-b border-[rgba(23,23,23,0.08)] text-[12px] text-[#737373] font-medium">
                   <th className="py-3 px-4">#</th>
                   <th className="py-3 px-4">Candidate</th>
-                  <th className="py-3 px-4">Title / location</th>
-                  <th className="py-3 px-4 text-right">ATS score</th>
+                  <th className="py-3 px-4">Field & role</th>
+                  <th className="py-3 px-4 text-right">Overall score</th>
                   <th className="py-3 px-4">Experience</th>
                   <th className="py-3 px-4">Skills</th>
                   <th className="py-3 px-4 text-right">Action</th>
@@ -205,7 +238,8 @@ export default function CandidatesPage() {
                   </tr>
                 ) : candidates.length > 0 ? (
                   candidates.map((candidate, idx) => {
-                    const atsScore = candidate.match?.ats_score ?? candidate.ats_score;
+                    const overallScore = candidate.evaluation?.overall_score ?? candidate.match?.ats_score ?? candidate.ats_score;
+                    const domainLabel = candidate.domain || candidate.evaluation?.domain || 'General';
                     return (
                       <tr
                         key={candidate.id}
@@ -224,15 +258,15 @@ export default function CandidatesPage() {
 
                         <td className="py-3.5 px-4">
                           <p className="text-[#1d4ed8] font-medium truncate max-w-[200px]">
-                            {candidate.technology_title || 'Software Engineer'}
+                            {candidate.role_title || candidate.technology_title || 'Candidate'}
                           </p>
                           <p className="text-[12px] text-[#737373] truncate max-w-[200px]">
-                            {candidate.location || 'Location unspecified'}
+                            {domainLabel} · {candidate.location || 'Location unspecified'}
                           </p>
                         </td>
 
                         <td className="py-3.5 px-4 text-right font-mono tabular-nums text-[#171717]">
-                          {atsScore !== undefined && atsScore !== null ? `${atsScore}%` : '--'}
+                          {overallScore !== undefined && overallScore !== null ? `${overallScore}%` : '--'}
                         </td>
 
                         <td className="py-3.5 px-4">

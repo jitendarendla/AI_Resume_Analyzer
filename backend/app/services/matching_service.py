@@ -49,15 +49,36 @@ def skills_overlap(cand_skills: list[str], jd_skills: set[str]) -> tuple[list[st
 
     return sorted(matched), sorted(missing)
 
-def match_candidate_to_jd(candidate_skills: list[str], raw_text: str, jd_text: str) -> dict:
+def match_candidate_to_jd(
+    candidate_skills: list[str],
+    raw_text: str,
+    jd_text: str,
+    parsed_data: dict = None
+) -> dict:
+    from app.services.evaluation_service import evaluate_candidate_profile
+
     if not jd_text or not jd_text.strip():
-        matched = candidate_skills[:4]
-        missing = ["System Architecture", "Leadership"]
+        matched = candidate_skills[:6]
+        if parsed_data is not None:
+            evaluation = evaluate_candidate_profile(parsed_data, raw_text)
+            overall = evaluation["overall_score"]
+            missing = [
+                f"{p['name']} (Improve)"
+                for p in sorted(evaluation["parameter_scores"], key=lambda x: x["score"])[:3]
+                if p["score"] < 70
+            ]
+            return {
+                "ats_score": overall,
+                "skill_match_pct": round(min(100.0, 40.0 + len(candidate_skills) * 6.0), 1),
+                "matched_skills": matched,
+                "missing_skills": missing,
+                "evaluation": evaluation,
+            }
         return {
             "ats_score": round(min(85.0, 60.0 + len(candidate_skills) * 3.5), 1),
             "skill_match_pct": round(min(90.0, 50.0 + len(candidate_skills) * 4.0), 1),
             "matched_skills": matched,
-            "missing_skills": missing,
+            "missing_skills": [],
         }
 
     jd_skills = extract_jd_skills(jd_text)
@@ -73,13 +94,26 @@ def match_candidate_to_jd(candidate_skills: list[str], raw_text: str, jd_text: s
     cand_words = set(re.findall(r'\w+', raw_text.lower()))
     word_overlap = len(jd_words.intersection(cand_words)) / max(len(jd_words), 1) * 100.0 if jd_words else 50.0
 
-    ats_score = round((skill_match_pct * 0.7) + (word_overlap * 0.3), 1)
-    ats_score = min(100.0, max(10.0, ats_score))
+    jd_ats_score = round((skill_match_pct * 0.7) + (word_overlap * 0.3), 1)
+    jd_ats_score = min(100.0, max(10.0, jd_ats_score))
     skill_match_pct = round(min(100.0, skill_match_pct), 1)
 
-    return {
-        "ats_score": ats_score,
+    result = {
+        "ats_score": jd_ats_score,
         "skill_match_pct": skill_match_pct,
         "matched_skills": matched_skills,
         "missing_skills": missing_skills,
     }
+
+    if parsed_data is not None:
+        evaluation = evaluate_candidate_profile(
+            parsed_data,
+            raw_text,
+            jd_text=jd_text,
+            jd_match_pct=skill_match_pct,
+            missing_skills=missing_skills,
+        )
+        result["evaluation"] = evaluation
+        result["ats_score"] = round((evaluation["overall_score"] * 0.55) + (jd_ats_score * 0.45), 1)
+
+    return result

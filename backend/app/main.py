@@ -8,7 +8,7 @@ from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
 
 from app.core.config import settings
-from app.core.database import engine, Base, SessionLocal
+from app.core.database import engine, Base, SessionLocal, _ensure_recruiter_columns
 from app.models.models import SystemSetting
 
 from app.routers import auth, upload, analysis, reports, admin
@@ -16,6 +16,7 @@ from app.routers import auth, upload, analysis, reports, admin
 # Safely create database tables on startup
 try:
     Base.metadata.create_all(bind=engine)
+    _ensure_recruiter_columns(engine)
 except Exception as e:
     print(f"[WARNING] Database table creation notice: {e}")
 

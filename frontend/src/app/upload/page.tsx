@@ -17,6 +17,7 @@ import {
 
 export default function UploadPage() {
   const [reportName, setReportName] = useState('');
+  const [jobDescription, setJobDescription] = useState('');
   const [files, setFiles] = useState<File[]>([]);
   const [dragActive, setDragActive] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -124,7 +125,7 @@ export default function UploadPage() {
     try {
       const formData = new FormData();
       formData.append('report_name', reportName.trim());
-      formData.append('job_description', '');
+      formData.append('job_description', jobDescription.trim());
 
       files.forEach((file) => {
         formData.append('files', file);
@@ -175,7 +176,7 @@ export default function UploadPage() {
         <div className="border-b border-[rgba(23,23,23,0.08)] pb-6">
           <h1 className="text-[28px] font-medium text-[#171717]">Upload resumes</h1>
           <p className="text-[13px] text-[#525252] mt-1">
-            Batch upload resumes into a named folder and export structured candidate data to Excel
+            All-fields resume scoring (02–08), personalized candidate advice, and qualification-based project suggestions
           </p>
         </div>
 
@@ -191,10 +192,24 @@ export default function UploadPage() {
                 type="text"
                 required
                 suppressHydrationWarning
-                placeholder="Senior Golang Batch"
+                placeholder="Campus Graduates & All-Fields Batch"
                 value={reportName}
                 onChange={(e) => setReportName(e.target.value)}
                 className="w-full h-10 bg-white border border-[rgba(23,23,23,0.14)] text-[#171717] text-[14px] rounded-lg px-3 focus:outline-none focus:border-[#2563eb] placeholder-[#737373]"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="job-desc" className="block text-[13px] text-[#525252]">
+                Target role / job description <span className="text-[#737373]">(optional)</span>
+              </label>
+              <textarea
+                id="job-desc"
+                rows={3}
+                placeholder="Optional: paste a job description for any field (Finance, Healthcare, Marketing, IT, Core Engineering...) to include role-fit matching"
+                value={jobDescription}
+                onChange={(e) => setJobDescription(e.target.value)}
+                className="w-full bg-white border border-[rgba(23,23,23,0.14)] text-[#171717] text-[13px] rounded-lg p-3 focus:outline-none focus:border-[#2563eb] placeholder-[#737373]"
               />
             </div>
 
@@ -314,9 +329,9 @@ export default function UploadPage() {
 
             <div className="space-y-3 text-[13px] text-[#525252]">
               <div className="p-3.5 rounded-lg bg-[#fafafa] border border-[rgba(23,23,23,0.06)] space-y-1">
-                <p className="font-medium text-[#171717]">7-column Excel output</p>
+                <p className="font-medium text-[#171717]">All-fields scoring & advice (02–08)</p>
                 <p className="text-[12px] text-[#737373] leading-relaxed">
-                  S.No, Candidate Name, Email ID, Phone Number, Location, Technology/Title, and Skills.
+                  Evaluates Technical/Domain Skills, Education, Projects, Internship/Experience, Certifications, Achievements, and Soft Skills, plus qualification-based project suggestions in the UI and 2-sheet Excel export.
                 </p>
               </div>
 

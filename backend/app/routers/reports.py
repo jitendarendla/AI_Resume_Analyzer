@@ -59,7 +59,17 @@ def export_excel_report(
                 "phone": c.phone or "",
                 "file_name": c.file_name or "",
                 "location": c.location or "",
+                "domain": c.domain or "General",
+                "role_title": c.role_title or "Candidate",
+                "education": c.education or "",
+                "experience_years": c.experience_years or 0.0,
                 "skills": c.skills or [],
+                "soft_skills": c.soft_skills or [],
+                "certifications": c.certifications or [],
+                "projects": c.projects or [],
+                "internships": c.internships or [],
+                "achievements": c.achievements or [],
+                "evaluation": c.evaluation or {},
                 "raw_text": c.raw_text or ""
             })
 

@@ -42,6 +42,33 @@ class ForgotPasswordReset(BaseModel):
     new_password: str
 
 # Candidate & Match Schemas
+class ParameterScoreSchema(BaseModel):
+    code: str
+    name: str
+    score: float
+    weight: int
+    weighted_points: float
+    status: str
+    evidence: List[str] = []
+    advice: str = ""
+
+class ProjectSuggestionSchema(BaseModel):
+    title: str
+    difficulty: str
+    why_recommended: str
+    skills_gained: List[str] = []
+    deliverable: str = ""
+
+class CandidateEvaluationSchema(BaseModel):
+    overall_score: float = 0.0
+    grade: str = "Needs Improvement"
+    domain: str = "General"
+    qualification_level: str = "General"
+    parameter_scores: List[ParameterScoreSchema] = []
+    strengths: List[str] = []
+    overall_advice: List[str] = []
+    project_suggestions: List[ProjectSuggestionSchema] = []
+
 class CandidateMatchSchema(BaseModel):
     ats_score: float
     skill_match_pct: float
@@ -59,7 +86,9 @@ class CandidateResponse(BaseModel):
     email: str
     phone: str
     location: str
-    technology_title: Optional[str] = "Software Engineer"
+    technology_title: Optional[str] = "Candidate"
+    domain: Optional[str] = "General"
+    role_title: Optional[str] = "Candidate"
     skills: List[str]
     education: str
     experience_years: float
@@ -67,6 +96,10 @@ class CandidateResponse(BaseModel):
     linkedin: str
     github: str
     projects: List[str]
+    internships: List[str] = []
+    achievements: List[str] = []
+    soft_skills: List[str] = []
+    evaluation: Optional[CandidateEvaluationSchema] = None
     file_name: str
     raw_text: Optional[str] = ""
     created_at: datetime

@@ -14,32 +14,53 @@ def get_database_url():
     encoded_password = urllib.parse.quote_plus(settings.POSTGRES_PASSWORD)
     return f"postgresql://{settings.POSTGRES_USER}:{encoded_password}@{settings.POSTGRES_SERVER}:{settings.POSTGRES_PORT}/{settings.POSTGRES_DB}"
 
+def _ensure_table_columns(engine_obj, table_name: str, sqlite_cols: list[tuple[str, str]], pg_cols: list[tuple[str, str]]):
+    """Idempotently add columns to an existing PostgreSQL or SQLite table."""
+    try:
+        with engine_obj.connect() as conn:
+            dialect = engine_obj.dialect.name
+            if dialect == "sqlite":
+                rows = conn.execute(text(f"PRAGMA table_info({table_name})")).fetchall()
+                if rows:
+                    existing = {row[1] for row in rows}
+                    for col_name, col_type in sqlite_cols:
+                        if col_name not in existing:
+                            conn.execute(text(f"ALTER TABLE {table_name} ADD COLUMN {col_name} {col_type};"))
+                    conn.commit()
+            else:
+                for col_name, col_type in pg_cols:
+                    conn.execute(text(f"ALTER TABLE {table_name} ADD COLUMN IF NOT EXISTS {col_name} {col_type};"))
+                conn.commit()
+    except Exception:
+        pass
+
 def _ensure_recruiter_columns(engine_obj):
-    """Idempotently add profile columns to existing PostgreSQL or SQLite recruiters tables."""
-    col_defs = [
+    """Idempotently add profile and candidate evaluation columns to existing tables."""
+    recruiter_cols = [
         ("phone", "VARCHAR(30) DEFAULT ''"),
         ("job_title", "VARCHAR(100) DEFAULT ''"),
         ("location", "VARCHAR(120) DEFAULT ''"),
         ("linkedin", "VARCHAR(255) DEFAULT ''"),
         ("bio", "TEXT DEFAULT ''"),
     ]
-    try:
-        with engine_obj.connect() as conn:
-            dialect = engine_obj.dialect.name
-            if dialect == "sqlite":
-                rows = conn.execute(text("PRAGMA table_info(recruiters)")).fetchall()
-                if rows:
-                    existing = {row[1] for row in rows}
-                    for col_name, col_type in col_defs:
-                        if col_name not in existing:
-                            conn.execute(text(f"ALTER TABLE recruiters ADD COLUMN {col_name} {col_type};"))
-                    conn.commit()
-            else:
-                for col_name, col_type in col_defs:
-                    conn.execute(text(f"ALTER TABLE recruiters ADD COLUMN IF NOT EXISTS {col_name} {col_type};"))
-                conn.commit()
-    except Exception:
-        pass
+    candidate_sqlite_cols = [
+        ("domain", "VARCHAR(100) DEFAULT 'General'"),
+        ("role_title", "VARCHAR(150) DEFAULT 'Candidate'"),
+        ("internships", "TEXT DEFAULT '[]'"),
+        ("achievements", "TEXT DEFAULT '[]'"),
+        ("soft_skills", "TEXT DEFAULT '[]'"),
+        ("evaluation", "TEXT DEFAULT '{}'"),
+    ]
+    candidate_pg_cols = [
+        ("domain", "VARCHAR(100) DEFAULT 'General'"),
+        ("role_title", "VARCHAR(150) DEFAULT 'Candidate'"),
+        ("internships", "JSON DEFAULT '[]'::json"),
+        ("achievements", "JSON DEFAULT '[]'::json"),
+        ("soft_skills", "JSON DEFAULT '[]'::json"),
+        ("evaluation", "JSON DEFAULT '{}'::json"),
+    ]
+    _ensure_table_columns(engine_obj, "recruiters", recruiter_cols, recruiter_cols)
+    _ensure_table_columns(engine_obj, "candidates", candidate_sqlite_cols, candidate_pg_cols)
 
 
 def init_db_engine():

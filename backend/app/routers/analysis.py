@@ -6,20 +6,22 @@ from sqlalchemy import or_, desc, asc
 from app.core.database import get_db
 from app.core.dependencies import get_current_recruiter
 from app.models.models import Recruiter, Candidate, CandidateMatch, UploadSession, UploadHistory
-from app.schemas.schemas import CandidateResponse
+from app.schemas.schemas import CandidateResponse, CandidateEvaluationSchema
 from app.services.parser_service import (
     clean_candidate_name,
     clean_candidate_location,
-    extract_technology_title,
+    detect_candidate_domain_and_title,
     extract_email_from_text,
     extract_phone_from_text,
     extract_all_skills_comprehensively,
+    extract_rule_based_details,
 )
+from app.services.evaluation_service import evaluate_candidate_profile
 
 router = APIRouter(prefix="/api/analysis", tags=["Candidate Analysis"])
 
 def _enrich_candidate_response(cand: Candidate, ranking: int = 0) -> CandidateResponse:
-    """Apply consistent on-read field normalization and missing contact/location recovery."""
+    """Apply consistent on-read field normalization, recovery, and evaluation hydration."""
     cand_dict = CandidateResponse.model_validate(cand)
     raw_text = cand.raw_text or ""
     resolved_email = cand.email or extract_email_from_text(raw_text)
@@ -33,8 +35,38 @@ def _enrich_candidate_response(cand: Candidate, ranking: int = 0) -> CandidateRe
     cand_dict.phone = resolved_phone
     cand_dict.location = clean_candidate_location(cand.location, raw_text, candidate_name=cand_dict.name)
     cand_dict.skills = resolved_skills
-    cand_dict.technology_title = extract_technology_title(raw_text, cand.file_name, resolved_skills)
+
+    detected_domain, detected_title = detect_candidate_domain_and_title(
+        raw_text, cand.file_name, resolved_skills, cand.education or ""
+    )
+    domain = cand.domain if (cand.domain and cand.domain != "General") else detected_domain
+    role_title = cand.role_title if (cand.role_title and cand.role_title not in ("Candidate", "Software Engineer")) else detected_title
+
+    cand_dict.domain = domain
+    cand_dict.role_title = role_title
+    cand_dict.technology_title = role_title
     cand_dict.raw_text = raw_text[:25000] if raw_text else ""
+
+    if not cand_dict.evaluation or not cand_dict.evaluation.parameter_scores:
+        parsed_fallback = extract_rule_based_details(raw_text, cand.file_name) if raw_text else {}
+        parsed_payload = {
+            "skills": resolved_skills,
+            "soft_skills": cand.soft_skills or parsed_fallback.get("soft_skills") or [],
+            "education": cand.education or parsed_fallback.get("education") or "",
+            "experience_years": cand.experience_years or parsed_fallback.get("experience_years") or 0.0,
+            "certifications": cand.certifications or parsed_fallback.get("certifications") or [],
+            "projects": cand.projects or parsed_fallback.get("projects") or [],
+            "internships": cand.internships or parsed_fallback.get("internships") or [],
+            "achievements": cand.achievements or parsed_fallback.get("achievements") or [],
+            "domain": domain,
+        }
+        cand_dict.internships = parsed_payload["internships"]
+        cand_dict.achievements = parsed_payload["achievements"]
+        cand_dict.soft_skills = parsed_payload["soft_skills"]
+        cand_dict.evaluation = CandidateEvaluationSchema.model_validate(
+            evaluate_candidate_profile(parsed_payload, raw_text)
+        )
+
     if cand_dict.match and ranking > 0:
         cand_dict.match.ranking = ranking
     return cand_dict
@@ -47,6 +79,7 @@ def get_candidates(
     search: Optional[str] = Query(None),
     min_ats_score: float = Query(0.0),
     report_name: Optional[str] = Query(None),
+    domain: Optional[str] = Query(None),
     sort_by: str = Query("ats_score"),
     sort_order: str = Query("desc"),
     recruiter: Recruiter = Depends(get_current_recruiter),
@@ -77,6 +110,9 @@ def get_candidates(
         if all_ids:
             query = query.filter(Candidate.session_id.in_(all_ids))
 
+    if domain and domain.strip() and domain != "All Fields":
+        query = query.filter(Candidate.domain == domain.strip())
+
     if search and search.strip():
         s = f"%{search.strip().lower()}%"
         query = query.filter(
@@ -85,6 +121,8 @@ def get_candidates(
                 Candidate.email.ilike(s),
                 Candidate.phone.ilike(s),
                 Candidate.education.ilike(s),
+                Candidate.domain.ilike(s),
+                Candidate.role_title.ilike(s),
                 Candidate.raw_text.ilike(s)
             )
         )

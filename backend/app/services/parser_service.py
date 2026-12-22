@@ -43,8 +43,103 @@ SKILLS_LEXICON = [
     "saml", "oauth2", "jwt", "mqtt", "gepredix", "edge computing", "safe", "sdlc", "kanban",
     "scrum", "agile", "jira", "confluence", "figma", "postman", "system design",
     "data structures", "algorithms", "oop", "object-oriented programming", "unit testing",
-    "pytest", "jest", "cypress", "selenium", "enterprise architecture", "predictive analytics"
+    "pytest", "jest", "cypress", "selenium", "enterprise architecture", "predictive analytics",
+    # Finance, Accounting & Banking
+    "accounting", "financial modeling", "financial analysis", "valuation", "dcf", "tally",
+    "tally erp", "quickbooks", "excel", "advanced excel", "vlookup", "pivot tables",
+    "taxation", "gst", "auditing", "bookkeeping", "budgeting", "forecasting", "risk management",
+    "portfolio management", "equity research", "corporate finance", "accounts payable", "accounts receivable",
+    "reconciliation", "ifrs", "gaap", "bloomberg", "wealth management", "banking", "underwriting",
+    # Marketing, Sales & Business
+    "seo", "sem", "digital marketing", "content marketing", "social media marketing", "google ads",
+    "google analytics", "meta ads", "email marketing", "copywriting", "brand management", "market research",
+    "crm", "hubspot", "lead generation", "b2b sales", "b2c sales", "account management",
+    "business development", "cold calling", "pipeline management", "conversion optimization", "e-commerce",
+    # HR, Operations & Supply Chain
+    "recruitment", "talent acquisition", "onboarding", "hris", "payroll",
+    "performance management", "employee relations", "training and development", "labor law", "compensation",
+    "logistics", "inventory management", "vendor management",
+    "operations management", "lean", "six sigma", "quality assurance", "iso 9001",
+    # Healthcare, Pharma & Life Sciences
+    "patient care", "clinical research", "emr", "ehr", "hipaa", "medical coding", "pharmacology",
+    "pharmacovigilance", "clinical trials", "nursing", "triage", "vital signs", "laboratory testing",
+    "diagnostics", "microbiology", "biochemistry", "biotechnology", "pcr", "elisa", "gmp", "fda compliance",
+    # Core Engineering (Mechanical, Civil, Electrical)
+    "autocad", "solidworks", "catia", "ansys", "matlab", "simulink", "revit", "staad pro",
+    "plc", "scada", "vlsi", "pcb design", "embedded systems", "thermodynamics", "hvac",
+    "structural analysis", "construction management", "surveying", "cad", "cam", "cnc",
+    # Design, Media, Education & Legal
+    "adobe photoshop", "photoshop", "illustrator", "adobe premiere", "after effects", "ui/ux",
+    "wireframing", "prototyping", "canva", "indesign", "journalism", "curriculum design",
+    "lesson planning", "classroom management", "teaching", "e-learning", "legal research",
+    "contract drafting", "litigation", "compliance", "intellectual property", "corporate law", "gdpr"
 ]
+
+SOFT_SKILLS_LEXICON = [
+    "communication", "verbal communication", "written communication", "public speaking",
+    "presentation", "leadership", "teamwork", "team leadership", "collaboration",
+    "cross-functional collaboration", "problem solving", "critical thinking", "analytical thinking",
+    "time management", "adaptability", "flexibility", "conflict resolution", "negotiation",
+    "stakeholder management", "client management", "customer service", "mentoring", "coaching",
+    "decision making", "attention to detail", "emotional intelligence", "creativity",
+    "strategic thinking", "active listening", "interpersonal skills", "multitasking",
+    "organizational skills", "work ethic", "self-motivated", "initiative"
+]
+
+DOMAIN_SKILL_GROUPS = {
+    "Software & IT": {
+        "python", "javascript", "typescript", "java", "c++", "c#", "golang", "go", "ruby", "php",
+        "react", "next.js", "vue", "angular", "node.js", "fastapi", "django", "flask", "spring boot",
+        "postgresql", "mysql", "mongodb", "docker", "kubernetes", "aws", "azure", "gcp", "ci/cd",
+        "rest api", "microservices", "git", "linux", "html", "css", "sql",
+        "sap", "sap ariba", "sap mm", "sap sd", "sap abap", "sap hana", "sap s/4hana", "servicenow"
+    },
+    "Data & AI": {
+        "machine learning", "deep learning", "nlp", "natural language processing", "tensorflow",
+        "pytorch", "scikit-learn", "pandas", "numpy", "power bi", "tableau", "spark", "hadoop",
+        "pyspark", "genai", "generative ai", "rag", "langchain", "computer vision", "predictive analytics",
+        "snowflake", "dbt", "airflow"
+    },
+    "Finance & Accounting": {
+        "accounting", "financial modeling", "financial analysis", "valuation", "dcf", "tally",
+        "tally erp", "quickbooks", "sap fico", "advanced excel", "taxation", "gst", "auditing",
+        "bookkeeping", "budgeting", "forecasting", "risk management", "equity research",
+        "corporate finance", "accounts payable", "accounts receivable", "reconciliation", "ifrs", "gaap"
+    },
+    "Marketing & Sales": {
+        "seo", "sem", "digital marketing", "content marketing", "social media marketing", "google ads",
+        "google analytics", "meta ads", "email marketing", "copywriting", "brand management",
+        "market research", "crm", "salesforce", "hubspot", "lead generation", "b2b sales", "b2c sales",
+        "account management", "business development", "pipeline management"
+    },
+    "HR & Operations": {
+        "recruitment", "talent acquisition", "onboarding", "hris", "workday", "payroll",
+        "performance management", "employee relations", "training and development", "labor law",
+        "supply chain", "logistics", "inventory management", "procurement", "vendor management",
+        "operations management", "lean", "six sigma", "iso 9001", "sap successfactors"
+    },
+    "Healthcare & Life Sciences": {
+        "patient care", "clinical research", "emr", "ehr", "hipaa", "medical coding", "pharmacology",
+        "pharmacovigilance", "clinical trials", "nursing", "triage", "vital signs", "laboratory testing",
+        "microbiology", "biochemistry", "biotechnology", "pcr", "elisa", "gmp", "fda compliance"
+    },
+    "Core Engineering": {
+        "autocad", "solidworks", "catia", "ansys", "matlab", "simulink", "revit", "staad pro",
+        "plc", "scada", "vlsi", "pcb design", "embedded systems", "thermodynamics", "hvac",
+        "structural analysis", "construction management", "surveying", "cad", "cam", "cnc"
+    },
+    "Design & Media": {
+        "figma", "adobe photoshop", "photoshop", "illustrator", "adobe premiere", "after effects",
+        "ui/ux", "wireframing", "prototyping", "canva", "indesign", "journalism"
+    },
+    "Education & Teaching": {
+        "curriculum design", "lesson planning", "classroom management", "teaching", "e-learning"
+    },
+    "Legal & Compliance": {
+        "legal research", "contract drafting", "litigation", "compliance", "intellectual property",
+        "corporate law", "gdpr"
+    },
+}
 
 SKILLS_DATABASE = set(SKILLS_LEXICON)
 
@@ -67,7 +162,15 @@ TECH_CASING = {
     "sap fico": "SAP FICO", "sap sd": "SAP SD", "sap abap": "SAP ABAP", "sap hana": "SAP HANA",
     "sap s/4hana": "SAP S/4HANA", "s/4hana": "S/4HANA", "sap bw": "SAP BW",
     "sap basis": "SAP Basis", "sap successfactors": "SAP SuccessFactors", "sap btp": "SAP BTP",
-    "erp": "ERP", "p2p": "P2P", "slp": "SLP", "dbt": "dbt"
+    "erp": "ERP", "p2p": "P2P", "slp": "SLP", "dbt": "dbt",
+    "seo": "SEO", "sem": "SEM", "crm": "CRM", "hris": "HRIS",
+    "emr": "EMR", "ehr": "EHR", "hipaa": "HIPAA", "gmp": "GMP", "pcr": "PCR",
+    "elisa": "ELISA", "ifrs": "IFRS", "gaap": "GAAP", "gst": "GST", "dcf": "DCF",
+    "autocad": "AutoCAD", "solidworks": "SolidWorks", "catia": "CATIA", "ansys": "ANSYS",
+    "matlab": "MATLAB", "plc": "PLC", "scada": "SCADA", "vlsi": "VLSI", "hvac": "HVAC",
+    "cad": "CAD", "cam": "CAM", "cnc": "CNC", "ui/ux": "UI/UX", "gdpr": "GDPR",
+    "b2b sales": "B2B Sales", "b2c sales": "B2C Sales", "tally erp": "Tally ERP",
+    "quickbooks": "QuickBooks", "iso 9001": "ISO 9001"
 }
 
 ZERO_WIDTH_RE = re.compile(r'[\u200b-\u200d\ufeff\xad\ue000-\uf8ff]')
@@ -93,6 +196,10 @@ SKILL_REGEX_MAP = {
     skill: re.compile(r'\b' + re.escape(skill) + r'\b', re.IGNORECASE)
     for skill in SKILLS_LEXICON
 }
+SOFT_SKILL_REGEX_MAP = {
+    skill: re.compile(r'\b' + re.escape(skill) + r'\b', re.IGNORECASE)
+    for skill in SOFT_SKILLS_LEXICON
+}
 
 EMAIL_REGEX = re.compile(r'[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}')
 PHONE_REGEX = re.compile(r'(?:\+|\b)(?:[0-9]{1,4}[-.\s]?)?\(?[0-9]{1,4}\)?[-.\s]?[0-9]{2,4}[-.\s]?[0-9]{3,4}(?:[-.\s]?[0-9]{3,4})?\b')
@@ -102,14 +209,29 @@ DATE_YEAR_REGEX = re.compile(r'\b(19\d\d|20\d\d)\b')
 EXP_YEAR_REGEX = re.compile(r'(\d+(?:\.\d+)?)\s*(?:\+\s*)?(?:years?|yrs?)\b', re.IGNORECASE)
 
 CERTIFICATION_KEYWORDS = [
-    "certified", "certification", "certificate", "aws", "azure", "google cloud", "pmp",
-    "scrum master", "csm", "cka", "cissp", "comptia", "udemy", "coursera", "nptel", "edx"
+    "certified", "certification", "certificate", "license", "licensed",
+    "aws", "azure", "google cloud", "pmp", "prince2", "six sigma", "lean six sigma",
+    "scrum master", "csm", "cka", "cissp", "comptia", "udemy", "coursera", "nptel", "edx",
+    "cpa", "cfa", "frm", "acca", "chartered accountant", "tally", "hubspot", "google ads",
+    "google analytics", "salesforce", "shrm", "phr", "sphr", "autocad", "solidworks",
+    "bls", "acls", "hipaa", "rn license", "tesol", "tefl", "iso 9001"
 ]
 
 DEGREE_KEYWORDS = [
-    "bachelor", "b.s", "b.tech", "b.e", "b.a", "master", "m.s", "m.tech", "m.a", "ph.d",
-    "doctorate", "mba", "diploma", "degree", "associate", "b.c.a", "m.c.a", "university",
-    "college", "institute", "school"
+    "bachelor", "b.s", "b.tech", "b.e", "b.a", "b.sc", "b.com", "bba", "bca",
+    "b.pharm", "b.arch", "b.ed", "b.des", "mbbs", "bds", "llb",
+    "master", "m.s", "m.tech", "m.e", "m.a", "m.sc", "m.com", "mba", "mca",
+    "m.pharm", "llm", "pgdm", "ph.d", "doctorate", "diploma", "degree",
+    "associate", "university", "college", "institute", "school"
+]
+
+ACHIEVEMENT_KEYWORDS = [
+    "award", "awarded", "winner", "won", "1st place", "2nd place", "3rd place",
+    "first place", "second place", "runner up", "runner-up", "finalist",
+    "hackathon", "scholarship", "dean's list", "gold medal", "silver medal",
+    "distinction", "honors", "honours", "top performer", "employee of the",
+    "star performer", "achieved", "exceeded target", "publication", "published",
+    "patent", "rank", "top 1%", "top 5%", "merit", "fellowship", "recognition"
 ]
 
 JOB_TITLE_KEYWORDS = {
@@ -706,82 +828,197 @@ def _format_title_case(raw_title: str) -> str:
             words.append(tok.title())
     return " ".join(words)
 
-def extract_technology_title(text: str = "", filename: str = "", skills: list = None) -> str:
-    # 1. Search top 25 lines of text for explicit job titles
+SECTION_STOP_HEADERS = {
+    "summary", "objective", "profile", "experience", "work experience", "employment",
+    "internship", "internships", "education", "academic", "skills", "technical skills",
+    "core competencies", "soft skills", "interpersonal skills", "projects", "academic projects",
+    "certifications", "licenses", "achievements", "awards", "honors", "publications",
+    "languages", "interests", "hobbies", "references", "declaration", "contact"
+}
+
+def _is_section_header(line: str, target_headers: tuple[str, ...]) -> tuple[bool, str]:
+    """Check if a line starts a target section; return (matched, inline_remainder)."""
+    stripped = line.strip()
+    if not stripped or len(stripped) > 75:
+        return False, ""
+    lower = re.sub(r'^[\-\*\•\d\.\s]+', '', stripped).lower()
+    for hdr in target_headers:
+        if lower == hdr or lower.startswith(hdr + ":") or lower.startswith(hdr + " -") or lower.startswith(hdr + " &"):
+            remainder = stripped.split(":", 1)[1].strip() if ":" in stripped else ""
+            return True, remainder
+    return False, ""
+
+def _is_any_other_header(line: str, active_headers: tuple[str, ...]) -> bool:
+    stripped = line.strip()
+    if not stripped or len(stripped) > 55:
+        return False
+    lower = re.sub(r'[:\-\*\•\d\.\s]+$', '', re.sub(r'^[\-\*\•\d\.\s]+', '', stripped)).lower()
+    if lower in active_headers:
+        return False
+    return lower in SECTION_STOP_HEADERS
+
+def extract_section_items(
+    text: str,
+    target_headers: tuple[str, ...],
+    max_items: int = 8,
+    split_inline: bool = False
+) -> list[str]:
+    """Extract cleaned lines/items from a named resume section across any field."""
+    if not text:
+        return []
+    lines = [l.strip() for l in preprocess_resume_text(text).split("\n") if l.strip()]
+    items = []
+    in_section = False
+
+    for line in lines:
+        matched, inline_val = _is_section_header(line, target_headers)
+        if matched:
+            in_section = True
+            if inline_val:
+                parts = re.split(r'[,;|]+', inline_val) if split_inline else [inline_val]
+                for p in parts:
+                    cleaned = p.strip(" -•·*")
+                    if cleaned and len(cleaned) >= 3:
+                        items.append(cleaned)
+            continue
+
+        if in_section:
+            if _is_any_other_header(line, target_headers):
+                in_section = False
+                continue
+            cleaned = re.sub(r'^[\-\*\•·\d\.\)]+\s*', '', line).strip()
+            if len(cleaned) < 3:
+                continue
+            if split_inline and ("," in cleaned or ";" in cleaned) and len(cleaned) < 120:
+                for p in re.split(r'[,;|]+', cleaned):
+                    p_clean = p.strip(" -•·*")
+                    if p_clean and len(p_clean) >= 2:
+                        items.append(p_clean)
+            else:
+                items.append(cleaned[:180])
+            if len(items) >= max_items:
+                break
+
+    return list(dict.fromkeys(items))[:max_items]
+
+def detect_candidate_domain_and_title(
+    text: str = "",
+    filename: str = "",
+    skills: list = None,
+    education: str = ""
+) -> tuple[str, str]:
+    """Detect candidate's industry domain and professional title across all fields."""
+    skills_lower = {str(s).lower() for s in (skills or []) if s}
+    combined_text = f"{text or ''} {education or ''} {filename or ''}".lower()
+
+    domain_scores: dict[str, int] = {}
+    for domain, d_skills in DOMAIN_SKILL_GROUPS.items():
+        hits = sum(2 for ds in d_skills if ds in skills_lower or re.search(r'\b' + re.escape(ds) + r'\b', combined_text))
+        if hits:
+            domain_scores[domain] = hits
+
+    domain_keyword_boosts = {
+        "Finance & Accounting": ["b.com", "m.com", "chartered accountant", "cpa", "cfa", "finance", "accountant", "auditor", "tax", "banking", "investment"],
+        "Marketing & Sales": ["marketing", "sales", "seo", "brand", "business development", "growth", "digital marketing", "account executive"],
+        "HR & Operations": ["human resources", "hr ", "recruiter", "talent acquisition", "operations", "supply chain", "logistics", "procurement"],
+        "Healthcare & Life Sciences": ["nurse", "nursing", "clinical", "hospital", "medical", "pharma", "pharmacy", "b.pharm", "mbbs", "biotech", "patient"],
+        "Core Engineering": ["mechanical", "civil", "electrical", "electronics", "manufacturing", "autocad", "solidworks", "site engineer"],
+        "Design & Media": ["designer", "ui/ux", "graphic design", "journalism", "content writer", "media", "video editor", "b.des"],
+        "Education & Teaching": ["teacher", "professor", "lecturer", "b.ed", "faculty", "tutor", "curriculum", "instructor"],
+        "Legal & Compliance": ["lawyer", "advocate", "legal", "llb", "llm", "paralegal", "attorney", "compliance"],
+        "Data & AI": ["data scientist", "data analyst", "machine learning", "ai engineer", "business analyst", "analytics"],
+        "Software & IT": ["software", "developer", "programmer", "full stack", "backend", "frontend", "devops", "b.tech", "bca", "mca", "computer science", "sap", "ariba"],
+    }
+    for domain, kws in domain_keyword_boosts.items():
+        boost = sum(2 for kw in kws if kw in combined_text)
+        if boost:
+            domain_scores[domain] = domain_scores.get(domain, 0) + boost
+
+    detected_domain = max(domain_scores, key=domain_scores.get) if domain_scores else "General"
+
+    # 1. Search top 25 lines of text for explicit job titles across ANY field
+    title_terms = [
+        "developer", "engineer", "architect", "consultant", "lead", "specialist", "administrator",
+        "analyst", "accountant", "auditor", "manager", "coordinator", "executive", "associate",
+        "nurse", "pharmacist", "researcher", "designer", "teacher", "lecturer", "recruiter",
+        "counsel", "advocate", "strategist", "intern", "trainee", "officer"
+    ]
     if text:
         clean_text = preprocess_resume_text(text)
         lines = [l.strip() for l in clean_text.split("\n") if l.strip()][:25]
         for line in lines:
             line_lower = line.lower()
-            if any(term in line_lower for term in ["developer", "engineer", "architect", "consultant", "lead", "specialist", "administrator"]):
+            if any(term in line_lower for term in title_terms):
                 if not any(kw in line_lower for kw in ["experience", "education", "skills", "summary", "profile", "contact", "objective", "responsibilities"]):
-                    # Strip email and phone if attached on same line
                     clean_line = re.sub(r'[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}.*$', '', line, flags=re.IGNORECASE).strip()
                     clean_line = re.sub(r'(?:\+|\b)(?:[0-9]{1,4}[-.\s]?)?\(?[0-9]{2,4}\)?[-.\s]?[0-9]{3,4}[-.\s]?[0-9]{3,4}.*$', '', clean_line).strip()
                     clean_title = re.sub(r'[^a-zA-Z0-9\s/.\-+]', '', clean_line).strip()
                     clean_title = re.sub(r'^(?:title|role|position|profile)\s*[:\-]?\s*', '', clean_title, flags=re.IGNORECASE).strip()
                     clean_title = _format_title_case(clean_title)
-                    if clean_title and len(clean_title.split()) <= 6:
-                        return clean_title
+                    if clean_title and 1 <= len(clean_title.split()) <= 6:
+                        return detected_domain, clean_title
 
     # 2. Check filename for explicit role title
     if filename:
         fn_lower = filename.lower()
-        if "gen ai" in fn_lower or "generative ai" in fn_lower:
-            return "Sr. Gen AI Developer"
-        elif "golang" in fn_lower or "go developer" in fn_lower:
-            return "Golang Developer"
-        elif "full stack" in fn_lower or "fullstack" in fn_lower:
-            return "Full Stack Engineer"
-        elif "data engineer" in fn_lower or "spark" in fn_lower or "snowflake" in fn_lower:
-            return "Data Engineer"
-        elif "backend" in fn_lower:
-            return "Backend Engineer"
-        elif "devops" in fn_lower:
-            return "DevOps Engineer"
-        elif "architect" in fn_lower:
-            return "Software Architect"
+        filename_titles = [
+            (("gen ai", "generative ai"), "Sr. Gen AI Developer"),
+            (("golang", "go developer"), "Golang Developer"),
+            (("full stack", "fullstack"), "Full Stack Engineer"),
+            (("data engineer", "spark", "snowflake"), "Data Engineer"),
+            (("data analyst", "business analyst"), "Data / Business Analyst"),
+            (("backend",), "Backend Engineer"),
+            (("devops",), "DevOps Engineer"),
+            (("architect",), "Software Architect"),
+            (("accountant", "finance", "ca_"), "Finance & Accounting Specialist"),
+            (("marketing", "seo"), "Marketing Specialist"),
+            (("sales",), "Sales / Business Development"),
+            (("hr", "recruiter"), "HR & Talent Specialist"),
+            (("nurse", "clinical", "medical"), "Healthcare Professional"),
+            (("mechanical",), "Mechanical Engineer"),
+            (("civil",), "Civil Engineer"),
+        ]
+        for keys, title_val in filename_titles:
+            if any(k in fn_lower for k in keys):
+                return detected_domain, title_val
 
-    # 3. Deduce Title from core tech stack
-    skills_lower = [str(s).lower() for s in (skills or []) if s]
-    
-    has_sap_ariba = any(s in ['sap ariba', 'ariba'] for s in skills_lower)
-    has_sap = any(s == 'sap' or s.startswith('sap ') or s == 's/4hana' for s in skills_lower)
-    has_java = any('java' in s for s in skills_lower)
-    has_go = any(s in ['go', 'golang'] for s in skills_lower)
-    has_python = any('python' in s for s in skills_lower)
-    has_net = any(s in ['.net', 'c#', 'asp.net'] for s in skills_lower)
-    has_cloud = any(s in ['aws', 'azure', 'gcp', 'docker', 'kubernetes'] for s in skills_lower)
-    has_frontend = any(s in ['react', 'angular', 'vue', 'typescript', 'javascript'] for s in skills_lower)
-    has_data = any(s in ['spark', 'snowflake', 'hadoop', 'kafka', 'etl'] for s in skills_lower)
-    has_ai = any(s in ['machine learning', 'deep learning', 'llm', 'nlp', 'ai'] for s in skills_lower)
+    # 3. Domain-appropriate fallback title (preserving SAP/tech specificity)
+    if any(s in ['sap ariba', 'ariba'] for s in skills_lower):
+        return detected_domain, "SAP Ariba Consultant"
+    if any(s == 'sap' or s.startswith('sap ') or s == 's/4hana' for s in skills_lower):
+        return detected_domain, "SAP Consultant"
 
-    if has_sap_ariba:
-        return "SAP Ariba Consultant"
-    elif has_sap:
-        return "SAP Consultant"
-    elif has_java and has_cloud:
-        return "Senior Java / Cloud Developer"
-    elif has_java:
-        return "Senior Java Developer"
-    elif has_go:
-        return "Senior Golang Developer"
-    elif has_net and has_cloud:
-        return "Senior .NET / Cloud Developer"
-    elif has_net:
-        return "Senior .NET Developer"
-    elif has_python and has_ai:
-        return "AI / Python Engineer"
-    elif has_python:
-        return "Python Developer"
-    elif has_data:
-        return "Data Engineer"
-    elif has_frontend:
-        return "Full Stack / Frontend Developer"
-    elif has_cloud:
-        return "Cloud / DevOps Engineer"
+    default_titles = {
+        "Software & IT": "Software / IT Professional",
+        "Data & AI": "Data & Analytics Professional",
+        "Finance & Accounting": "Finance & Accounting Professional",
+        "Marketing & Sales": "Marketing & Sales Professional",
+        "HR & Operations": "HR & Operations Professional",
+        "Healthcare & Life Sciences": "Healthcare & Life Sciences Professional",
+        "Core Engineering": "Core Engineering Professional",
+        "Design & Media": "Design & Media Professional",
+        "Education & Teaching": "Education & Training Professional",
+        "Legal & Compliance": "Legal & Compliance Professional",
+        "General": "Candidate",
+    }
 
-    return "Software Engineer"
+    if detected_domain == "Software & IT":
+        if any('java' in s for s in skills_lower):
+            return detected_domain, "Java Developer"
+        if any(s in ['go', 'golang'] for s in skills_lower):
+            return detected_domain, "Golang Developer"
+        if any('python' in s for s in skills_lower):
+            return detected_domain, "Python Developer"
+        if any(s in ['react', 'angular', 'vue', 'typescript', 'javascript'] for s in skills_lower):
+            return detected_domain, "Full Stack / Frontend Developer"
+        if any(s in ['aws', 'azure', 'gcp', 'docker', 'kubernetes'] for s in skills_lower):
+            return detected_domain, "Cloud / DevOps Engineer"
+
+    return detected_domain, default_titles.get(detected_domain, "Candidate")
+
+def extract_technology_title(text: str = "", filename: str = "", skills: list = None, education: str = "") -> str:
+    _, title = detect_candidate_domain_and_title(text, filename, skills, education)
+    return title
 
 def normalize_llm_dict(raw: dict) -> dict:
     if not isinstance(raw, dict):
@@ -791,23 +1028,35 @@ def normalize_llm_dict(raw: dict) -> dict:
     email = str(raw.get("email") or "").strip()
     phone = str(raw.get("phone") or "").strip()
     location = str(raw.get("location") or "").strip()
+    domain = str(raw.get("domain") or "").strip()
+    role_title = str(raw.get("role_title") or raw.get("technology_title") or "").strip()
 
-    raw_skills = raw.get("skills") or []
-    skills = []
-    if isinstance(raw_skills, list):
-        for s in raw_skills:
-            if isinstance(s, str) and s.strip():
-                skills.append(s.strip())
-            elif isinstance(s, dict):
-                skills.extend([str(v).strip() for v in s.values() if str(v).strip()])
-    elif isinstance(raw_skills, dict):
-        for k, v in raw_skills.items():
-            if isinstance(v, list):
-                skills.extend([str(x).strip() for x in v if str(x).strip()])
-            elif isinstance(v, str) and v.strip():
-                skills.append(v.strip())
-    elif isinstance(raw_skills, str):
-        skills = [s.strip() for s in raw_skills.split(",") if s.strip()]
+    def _to_str_list(val) -> list[str]:
+        out = []
+        if isinstance(val, list):
+            for item in val:
+                if isinstance(item, str) and item.strip():
+                    out.append(item.strip())
+                elif isinstance(item, dict):
+                    joined = " - ".join([str(v).strip() for v in item.values() if str(v).strip()])
+                    if joined:
+                        out.append(joined)
+        elif isinstance(val, dict):
+            for v in val.values():
+                if isinstance(v, list):
+                    out.extend([str(x).strip() for x in v if str(x).strip()])
+                elif isinstance(v, str) and v.strip():
+                    out.append(v.strip())
+        elif isinstance(val, str):
+            out = [s.strip() for s in val.split(",") if s.strip()]
+        return list(dict.fromkeys(out))
+
+    skills = _to_str_list(raw.get("skills") or [])
+    soft_skills = _to_str_list(raw.get("soft_skills") or [])
+    certs = _to_str_list(raw.get("certifications") or [])
+    projects = _to_str_list(raw.get("projects") or [])
+    internships = _to_str_list(raw.get("internships") or [])
+    achievements = _to_str_list(raw.get("achievements") or [])
 
     raw_edu = raw.get("education") or ""
     if isinstance(raw_edu, dict):
@@ -823,48 +1072,51 @@ def normalize_llm_dict(raw: dict) -> dict:
     except (ValueError, TypeError):
         experience_years = 0.0
 
-    raw_certs = raw.get("certifications") or []
-    certs = [str(c).strip() for c in raw_certs] if isinstance(raw_certs, list) else ([str(raw_certs).strip()] if raw_certs else [])
-
     linkedin = str(raw.get("linkedin") or raw.get("linkedIn_profile_url") or "").strip()
     github = str(raw.get("github") or raw.get("github_profile_url") or "").strip()
-
-    raw_projects = raw.get("projects") or []
-    projects = [str(p).strip() for p in raw_projects] if isinstance(raw_projects, list) else ([str(raw_projects).strip()] if raw_projects else [])
 
     return {
         "name": name,
         "email": email,
         "phone": phone,
         "location": location,
-        "skills": list(dict.fromkeys(skills)),
+        "domain": domain,
+        "role_title": role_title,
+        "skills": skills,
+        "soft_skills": soft_skills,
         "education": education,
         "experience_years": experience_years,
         "certifications": certs,
         "linkedin": linkedin,
         "github": github,
-        "projects": projects
+        "projects": projects,
+        "internships": internships,
+        "achievements": achievements,
     }
 
 def parse_resume_with_llm(text: str) -> dict:
-    """Ollama Local LLM + Cloud Gemini/OpenAI Structured JSON Resume Parser."""
+    """Ollama Local LLM + Cloud Gemini/OpenAI Structured JSON Resume Parser for all domains."""
     prompt = f"""
-    Extract accurate candidate details from the resume text into a valid raw JSON object.
+    Extract accurate candidate details from ANY industry/field resume text into a valid raw JSON object.
     
     JSON Schema:
     {{
-      "name": "Candidate Full Personal Name (e.g. Ramesh Shetty, Lalita Gajbe). NEVER output section titles like 'Data Scientist', 'Technical Proficiency', 'AI ML Gen AI', or 'Solution Stack'. If no clear human name exists in top text lines, output ''",
+      "name": "Candidate Full Personal Name. NEVER output section titles. If no clear human name exists, output ''",
       "email": "Candidate Email Address",
       "phone": "Candidate Phone Number",
-      "location": "City, State, Country (ONLY valid real physical geographic location like 'Dublin, California' or 'San Jose, CA'. NEVER output tech tools like 'Lakehouse', 'Delta', 'Amazon Bedrock')",
-      "technology_title": "Primary Role / Job Title (e.g. 'Senior Data Scientist', 'Gen AI Developer', 'Software Architect')",
-      "skills": ["Skill1", "Skill2", "Skill3"],
-      "education": "Degree Qualification",
-      "experience_years": 5.0,
-      "certifications": [],
+      "location": "City, State, Country (ONLY real geographic location)",
+      "domain": "Industry field e.g. 'Software & IT', 'Finance & Accounting', 'Marketing & Sales', 'Healthcare & Life Sciences', 'HR & Operations', 'Core Engineering', 'Design & Media', 'Education & Teaching', 'Legal & Compliance'",
+      "role_title": "Primary Role / Job Title across any field (e.g. 'Financial Analyst', 'Registered Nurse', 'Marketing Associate', 'Software Engineer')",
+      "skills": ["Domain/Technical Skill1", "Skill2"],
+      "soft_skills": ["Communication", "Leadership", "Teamwork"],
+      "education": "Degree / Qualification",
+      "experience_years": 0.0,
+      "internships": ["Internship or Work Experience summary"],
+      "certifications": ["Certification1"],
+      "projects": ["Project1"],
+      "achievements": ["Award, honor, scholarship, or notable achievement"],
       "linkedin": "",
-      "github": "",
-      "projects": []
+      "github": ""
     }}
     
     Resume Text:
@@ -953,61 +1205,84 @@ def extract_all_skills_comprehensively(text: str) -> list:
 
     found = set()
 
-    # 1. Match against expanded SKILLS_LEXICON
+    # 1. Match against multi-domain SKILLS_LEXICON
     text_lower = text.lower()
     for skill, pattern in SKILL_REGEX_MAP.items():
         if pattern.search(text_lower):
             cased = TECH_CASING.get(skill, skill.title())
             found.add(cased)
 
-    # 2. Extract skills from Technical Skills / Solution Stack / Core Competencies / Categories
+    # 2. Extract skills from Technical / Domain Skills / Core Competencies sections
     lines = text.split('\n')
     in_skills_sec = False
+    skill_headers = (
+        "technical skills", "domain skills", "functional skills", "key skills",
+        "skills & tools", "core competencies", "solution stack", "technical stack",
+        "technologies", "programming", "skills:"
+    )
+    stop_headers = ("experience", "employment", "internship", "education", "projects", "certifications", "achievements", "summary", "soft skills")
     for line in lines:
         l_lower = line.lower().strip()
-        if any(hdr in l_lower for hdr in ["technical skills", "solution stack", "technical stack", "skills & tools", "core competencies", "technologies", "programming"]):
+        if any(hdr in l_lower for hdr in skill_headers):
             in_skills_sec = True
-            continue
+            if ":" not in line:
+                continue
         if in_skills_sec:
-            if any(hdr in l_lower for hdr in ["experience", "employment", "education", "projects", "certifications", "summary"]):
+            if any(l_lower.startswith(hdr) for hdr in stop_headers):
                 in_skills_sec = False
                 continue
-            if ":" in line or ";" in line:
+            if ":" in line or ";" in line or "," in line:
                 after_colon = line.split(":", 1)[-1] if ":" in line else line
                 items = [x.strip() for x in re.split(r'[,;/|•·\t]+', after_colon) if x.strip()]
                 for item in items:
                     clean_item = re.sub(r'\s*\([^)]*\)', '', item).strip()
-                    clean_item = re.sub(r'^(?:primary|secondary|tools|stack|databases|languages|cloud)\s*[:\-]?\s*', '', clean_item, flags=re.IGNORECASE).strip()
-                    if clean_item and 2 <= len(clean_item) <= 30 and not any(w in clean_item.lower() for w in ["developed", "architected", "managed", "worked"]):
+                    clean_item = re.sub(r'^(?:primary|secondary|tools|stack|databases|languages|cloud|skills)\s*[:\-]?\s*', '', clean_item, flags=re.IGNORECASE).strip()
+                    if clean_item and 2 <= len(clean_item) <= 35 and not any(w in clean_item.lower() for w in ["developed", "architected", "managed", "worked", "responsible"]):
                         cased_item = TECH_CASING.get(clean_item.lower(), clean_item)
                         found.add(cased_item)
 
     return sorted(list(found))
 
+def extract_soft_skills(text: str) -> list[str]:
+    if not text:
+        return []
+    found = set()
+    text_lower = text.lower()
+    for skill, pattern in SOFT_SKILL_REGEX_MAP.items():
+        if pattern.search(text_lower):
+            found.add(skill.title())
+
+    sec_items = extract_section_items(
+        text,
+        ("soft skills", "interpersonal skills", "personal strengths", "strengths", "behavioral skills"),
+        max_items=10,
+        split_inline=True
+    )
+    for item in sec_items:
+        if 2 <= len(item) <= 35:
+            found.add(item.title())
+    return sorted(list(found))
+
 def extract_rule_based_details(text: str, filename: str = "") -> dict:
-    """Pre-compiled Regex Engine for Sub-Millisecond 100% Extraction Coverage."""
+    """Pre-compiled Regex & Section Engine for Sub-Millisecond Multi-Field Extraction."""
     lines = [line.strip() for line in text.split("\n") if line.strip()]
 
-    # 1. Email
+    # 1. Email & Phone & Links
     email = extract_email_from_text(text)
-
-    # 2. Phone
     phone = extract_phone_from_text(text)
-
-    # 3. Links
     linkedin_match = LINKEDIN_REGEX.search(text)
     linkedin = linkedin_match.group(0) if linkedin_match else ""
-
     github_match = GITHUB_REGEX.search(text)
     github = github_match.group(0) if github_match else ""
 
-    # 4. Name
+    # 2. Name
     candidate_name = clean_candidate_name("", filename, email, text)
 
-    # 5. Skills
+    # 3. Domain / Technical Skills & Soft Skills
     found_skills = extract_all_skills_comprehensively(text)
+    soft_skills = extract_soft_skills(text)
 
-    # 6. Experience
+    # 4. Experience & Internships
     experience_years = 0.0
     text_lower = text.lower()
     exp_matches = EXP_YEAR_REGEX.findall(text_lower)
@@ -1026,38 +1301,88 @@ def extract_rule_based_details(text: str, filename: str = "") -> dict:
             if 0 < span <= 35:
                 experience_years = float(span)
 
-    # 7. Education
-    education_parts = set()
+    internships = extract_section_items(
+        text,
+        ("internships", "internship", "internship experience", "work experience", "experience", "employment history"),
+        max_items=6,
+        split_inline=False
+    )
+    if not internships:
+        for line in lines:
+            if any(k in line.lower() for k in ["intern", "internship", "trainee", "apprentice"]) and len(line) <= 160:
+                internships.append(line.strip())
+                if len(internships) >= 5:
+                    break
+
+    # 5. Education
+    education_parts = list(dict.fromkeys(
+        extract_section_items(text, ("education", "academic qualifications", "academic background", "qualification"), max_items=4, split_inline=False)
+    ))
     for line in lines:
         line_lower = line.lower()
-        if any(deg in line_lower for deg in DEGREE_KEYWORDS):
-            if len(line) < 120:
-                education_parts.add(line.strip())
-    education_str = ", ".join(list(education_parts)[:2])
+        if any(deg in line_lower for deg in DEGREE_KEYWORDS) and len(line) < 130:
+            if line.strip() not in education_parts:
+                education_parts.append(line.strip())
+    education_str = ", ".join(education_parts[:3])
 
-    # 8. Certifications
-    certifications = []
+    # 6. Projects
+    projects = extract_section_items(
+        text,
+        ("projects", "academic projects", "key projects", "capstone project", "personal projects"),
+        max_items=6,
+        split_inline=False
+    )
+
+    # 7. Certifications
+    certifications = extract_section_items(
+        text,
+        ("certifications", "certification", "licenses & certifications", "courses & certifications"),
+        max_items=8,
+        split_inline=True
+    )
     for line in lines:
         line_lower = line.lower()
         if any(cert in line_lower for cert in CERTIFICATION_KEYWORDS):
-            if len(line) < 100 and line.strip() not in certifications:
-                certifications.append(line.strip())
+            clean_c = re.sub(r'^(?:certifications?|licenses?)\s*[:\-]\s*', '', line, flags=re.IGNORECASE).strip()
+            if clean_c and len(clean_c) < 100 and clean_c not in certifications:
+                certifications.append(clean_c)
 
-    # 9. Location
+    # 8. Achievements
+    achievements = extract_section_items(
+        text,
+        ("achievements", "awards", "awards & achievements", "honors & awards", "accomplishments", "publications"),
+        max_items=6,
+        split_inline=False
+    )
+    if not achievements:
+        for line in lines:
+            line_lower = line.lower()
+            if any(ach in line_lower for ach in ACHIEVEMENT_KEYWORDS) and len(line) < 150:
+                achievements.append(line.strip())
+                if len(achievements) >= 5:
+                    break
+
+    # 9. Location & Domain / Title
     location = extract_location_from_text(text, candidate_name=candidate_name)
+    domain, role_title = detect_candidate_domain_and_title(text, filename, found_skills, education_str)
 
     return {
         "name": candidate_name,
         "email": email,
         "phone": phone,
         "location": location,
+        "domain": domain,
+        "role_title": role_title,
         "skills": found_skills,
+        "soft_skills": soft_skills,
         "education": education_str,
         "experience_years": experience_years,
-        "certifications": certifications,
+        "certifications": certifications[:8],
         "linkedin": linkedin,
         "github": github,
-        "projects": []
+        "projects": projects,
+        "internships": internships[:6],
+        "achievements": achievements[:6],
     }
 
 def parse_resume_content(text: str, filename: str = "") -> dict:
@@ -1079,23 +1404,37 @@ def parse_resume_content(text: str, filename: str = "") -> dict:
 
         comp_skills = extract_all_skills_comprehensively(text)
         skills = list(dict.fromkeys((llm_res.get("skills") or []) + comp_skills + rule_res["skills"]))
+        soft_skills = list(dict.fromkeys((llm_res.get("soft_skills") or []) + rule_res["soft_skills"]))
         education = llm_res.get("education") or rule_res["education"]
         exp_yrs = float(llm_res.get("experience_years", 0.0) or 0.0)
         if exp_yrs == 0.0:
             exp_yrs = rule_res["experience_years"]
+
+        certifications = list(dict.fromkeys((llm_res.get("certifications") or []) + rule_res["certifications"]))
+        projects = list(dict.fromkeys((llm_res.get("projects") or []) + rule_res["projects"]))
+        internships = list(dict.fromkeys((llm_res.get("internships") or []) + rule_res["internships"]))
+        achievements = list(dict.fromkeys((llm_res.get("achievements") or []) + rule_res["achievements"]))
+
+        domain = llm_res.get("domain") or rule_res["domain"]
+        role_title = llm_res.get("role_title") or rule_res["role_title"]
 
         return {
             "name": name,
             "email": email,
             "phone": phone,
             "location": location,
+            "domain": domain,
+            "role_title": role_title,
             "skills": skills,
+            "soft_skills": soft_skills,
             "education": education,
             "experience_years": exp_yrs,
-            "certifications": llm_res.get("certifications") or rule_res["certifications"],
+            "certifications": certifications[:8],
             "linkedin": llm_res.get("linkedin") or rule_res["linkedin"],
             "github": llm_res.get("github") or rule_res["github"],
-            "projects": llm_res.get("projects") or rule_res["projects"]
+            "projects": projects[:6],
+            "internships": internships[:6],
+            "achievements": achievements[:6],
         }
 
     return rule_res

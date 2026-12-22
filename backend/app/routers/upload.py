@@ -41,6 +41,14 @@ def process_single_resume(session_id: str, recruiter_id: str, file_path: str, fi
         c_name = clean_candidate_name(raw_name, filename, email, raw_text)
         c_loc = clean_candidate_location(raw_loc, raw_text)
 
+        match_res = match_candidate_to_jd(
+            parsed.get("skills") or [],
+            raw_text,
+            job_description,
+            parsed_data=parsed,
+        )
+        evaluation = match_res.get("evaluation") or {}
+
         candidate = Candidate(
             session_id=session_id,
             recruiter_id=recruiter_id,
@@ -48,6 +56,8 @@ def process_single_resume(session_id: str, recruiter_id: str, file_path: str, fi
             email=str(email or "")[:120],
             phone=str(phone or "")[:50],
             location=str(c_loc or "")[:100],
+            domain=str(parsed.get("domain") or evaluation.get("domain") or "General")[:100],
+            role_title=str(parsed.get("role_title") or "Candidate")[:150],
             skills=parsed.get("skills") or [],
             education=str(parsed.get("education") or "")[:255],
             experience_years=float(parsed.get("experience_years") or 0.0),
@@ -55,6 +65,10 @@ def process_single_resume(session_id: str, recruiter_id: str, file_path: str, fi
             linkedin=str(parsed.get("linkedin") or "")[:255],
             github=str(parsed.get("github") or "")[:255],
             projects=parsed.get("projects") or [],
+            internships=parsed.get("internships") or [],
+            achievements=parsed.get("achievements") or [],
+            soft_skills=parsed.get("soft_skills") or [],
+            evaluation=evaluation,
             file_name=str(filename or "resume")[:255],
             file_path=str(file_path or "")[:500],
             raw_text=raw_text
@@ -62,7 +76,6 @@ def process_single_resume(session_id: str, recruiter_id: str, file_path: str, fi
         db.add(candidate)
         db.flush()
 
-        match_res = match_candidate_to_jd(parsed.get("skills") or [], raw_text, job_description)
         match_obj = CandidateMatch(
             candidate_id=candidate.id,
             ats_score=match_res["ats_score"],
@@ -125,13 +138,26 @@ def run_reanalyze_processing(session_id: str, job_description: str):
 
             cand.name = parsed.get("name") or cand.name
             cand.skills = parsed.get("skills") or cand.skills
-            cand.education = parsed.get("education") or cand.education
+            cand.education = str(parsed.get("education") or cand.education or "")[:255]
             cand.experience_years = float(parsed.get("experience_years") or cand.experience_years or 0.0)
+            cand.certifications = parsed.get("certifications") or cand.certifications
+            cand.projects = parsed.get("projects") or cand.projects
+            cand.domain = str(parsed.get("domain") or cand.domain or "General")[:100]
+            cand.role_title = str(parsed.get("role_title") or cand.role_title or "Candidate")[:150]
+            cand.internships = parsed.get("internships") or cand.internships or []
+            cand.achievements = parsed.get("achievements") or cand.achievements or []
+            cand.soft_skills = parsed.get("soft_skills") or cand.soft_skills or []
 
             db.query(CandidateMatch).filter(CandidateMatch.candidate_id == cand.id).delete()
             db.flush()
 
-            match_res = match_candidate_to_jd(parsed.get("skills") or [], raw_text, job_description)
+            match_res = match_candidate_to_jd(
+                cand.skills or [],
+                raw_text,
+                job_description,
+                parsed_data=parsed,
+            )
+            cand.evaluation = match_res.get("evaluation") or {}
             match_obj = CandidateMatch(
                 candidate_id=cand.id,
                 ats_score=match_res["ats_score"],
