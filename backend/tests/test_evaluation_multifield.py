@@ -229,9 +229,26 @@ def test_student_resume_shows_department_instead_of_qualification():
     Skills: Python, SQL, Machine Learning
     """
     parsed = parse_resume_content(student_resume, "Rahul_Student.pdf")
+    assert parsed["experience_years"] == 0.0
     evaluation = evaluate_candidate_profile(parsed, student_resume)
     assert evaluation["is_student"] is True
     assert "Computer Science" in evaluation["department"]
     for proj in evaluation["project_suggestions"]:
         assert "department" in proj["why_recommended"].lower()
         assert "qualification" not in proj["why_recommended"].lower()
+
+
+def test_education_years_not_counted_as_experience():
+    student_with_long_study = """
+    Sneha Kulkarni
+    sneha@example.com
+    Education:
+    IIT Madras 2022 - Present, B.Tech in Computer Science (4 years degree), GPA: 8.4
+    Narayana Junior College 2020 - 2022
+    High School 2010 - 2020
+    Projects:
+    - Personal Expense Tracker
+    Skills: Python, SQL
+    """
+    parsed = parse_resume_content(student_with_long_study, "Sneha_Student.pdf")
+    assert parsed["experience_years"] == 0.0

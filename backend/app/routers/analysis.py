@@ -16,6 +16,7 @@ from app.services.parser_service import (
     extract_all_skills_comprehensively,
     extract_rule_based_details,
     extract_department_and_student_status,
+    extract_experience_years,
 )
 from app.services.evaluation_service import evaluate_candidate_profile
 
@@ -47,6 +48,34 @@ def _enrich_candidate_response(cand: Candidate, ranking: int = 0) -> CandidateRe
     cand_dict.role_title = role_title
     cand_dict.technology_title = role_title
     cand_dict.raw_text = raw_text[:25000] if raw_text else ""
+
+    # Correct previously stored experience_years that accidentally counted studying/education dates
+    if raw_text:
+        is_student_now, dept_now = extract_department_and_student_status(
+            education=cand.education or "",
+            raw_text=raw_text,
+            experience_years=0.0,
+            domain=domain,
+        )
+        recomputed_exp = extract_experience_years(raw_text)
+        if is_student_now and recomputed_exp == 0.0 and (cand.experience_years or 0.0) > 0.0:
+            cand_dict.experience_years = 0.0
+            cand_dict.evaluation = CandidateEvaluationSchema.model_validate(
+                evaluate_candidate_profile(
+                    {
+                        "skills": resolved_skills,
+                        "soft_skills": cand.soft_skills or [],
+                        "education": cand.education or "",
+                        "experience_years": 0.0,
+                        "certifications": cand.certifications or [],
+                        "projects": cand.projects or [],
+                        "internships": cand.internships or [],
+                        "achievements": cand.achievements or [],
+                        "domain": domain,
+                    },
+                    raw_text,
+                )
+            )
 
     if not cand_dict.evaluation or not cand_dict.evaluation.parameter_scores:
         parsed_fallback = extract_rule_based_details(raw_text, cand.file_name) if raw_text else {}

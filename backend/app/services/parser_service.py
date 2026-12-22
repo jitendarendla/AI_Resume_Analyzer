@@ -1186,7 +1186,7 @@ def parse_resume_with_llm(text: str) -> dict:
       "skills": ["Domain/Technical Skill1", "Skill2"],
       "soft_skills": ["Communication", "Leadership", "Teamwork"],
       "education": "Degree / Qualification",
-      "experience_years": 0.0,
+      "experience_years": 0.0,  // ONLY work/internship years. NEVER count years spent studying in school/college/university as experience!
       "internships": ["Internship or Work Experience summary"],
       "certifications": ["Certification1"],
       "projects": ["Project1"],
@@ -1339,6 +1339,78 @@ def extract_soft_skills(text: str) -> list[str]:
             found.add(item.title())
     return sorted(list(found))
 
+EDU_CONTEXT_KEYWORDS = (
+    "university", "college", "school", "institute", "academy", "b.tech", "b.e",
+    "b.sc", "b.com", "bba", "bca", "b.a", "m.tech", "m.sc", "m.com", "mba", "mca",
+    "ph.d", "phd", "diploma", "degree", "cgpa", "gpa", "sgpa", "pursuing",
+    "studying", "coursework", "semester", "high school", "junior college", "matric"
+)
+
+def extract_experience_years(text: str) -> float:
+    """Extract work/internship experience years while strictly excluding education/studying spans."""
+    if not text:
+        return 0.0
+
+    clean_text = preprocess_resume_text(text)
+    lines = [l.strip() for l in clean_text.split("\n") if l.strip()]
+
+    exp_headers = ("experience", "work experience", "employment", "employment history", "professional experience", "career history", "internships", "internship", "internship experience")
+    edu_headers = ("education", "academic", "academic qualifications", "academic background", "qualification", "qualifications", "schooling")
+
+    exp_lines: list[str] = []
+    non_edu_lines: list[str] = []
+    section_mode = "other"  # "exp" | "edu" | "other"
+
+    for line in lines:
+        matched_exp, inline_exp = _is_section_header(line, exp_headers)
+        if matched_exp:
+            section_mode = "exp"
+            if inline_exp and not any(kw in inline_exp.lower() for kw in EDU_CONTEXT_KEYWORDS):
+                exp_lines.append(inline_exp)
+                non_edu_lines.append(inline_exp)
+            continue
+        if _is_section_header(line, edu_headers)[0]:
+            section_mode = "edu"
+            continue
+        if _is_any_other_header(line, ()):
+            section_mode = "other"
+            continue
+
+        line_lower = line.lower()
+        is_edu_line = section_mode == "edu" or any(kw in line_lower for kw in EDU_CONTEXT_KEYWORDS)
+        if section_mode == "exp" and not is_edu_line:
+            exp_lines.append(line)
+        if not is_edu_line:
+            non_edu_lines.append(line)
+
+    # 1. Explicit "X years / yrs" mentions ONLY on non-education lines (e.g. "5+ years of experience")
+    candidate_blocks = exp_lines if exp_lines else non_edu_lines
+    explicit_years: list[float] = []
+    for line in candidate_blocks:
+        for m in EXP_YEAR_REGEX.findall(line.lower()):
+            try:
+                val = float(m)
+                if 0.0 < val < 45.0:
+                    explicit_years.append(val)
+            except ValueError:
+                pass
+    if explicit_years:
+        return max(explicit_years)
+
+    # 2. Date-range span ONLY inside explicit Work Experience / Internship section (never Education/Projects/Certs)
+    if exp_lines:
+        exp_text = "\n".join(exp_lines)
+        current_year = datetime.now().year
+        years_found = [int(y) for y in DATE_YEAR_REGEX.findall(exp_text) if 1990 <= int(y) <= current_year]
+        if re.search(r'\b(?:present|current|till\s*date|ongoing)\b', exp_text, re.IGNORECASE) and years_found:
+            years_found.append(current_year)
+        if len(years_found) >= 2:
+            span = max(years_found) - min(years_found)
+            if 0 < span <= 35:
+                return float(span)
+
+    return 0.0
+
 def extract_rule_based_details(text: str, filename: str = "") -> dict:
     """Pre-compiled Regex & Section Engine for Sub-Millisecond Multi-Field Extraction."""
     lines = [line.strip() for line in text.split("\n") if line.strip()]
@@ -1358,24 +1430,8 @@ def extract_rule_based_details(text: str, filename: str = "") -> dict:
     found_skills = extract_all_skills_comprehensively(text)
     soft_skills = extract_soft_skills(text)
 
-    # 4. Experience & Internships
-    experience_years = 0.0
-    text_lower = text.lower()
-    exp_matches = EXP_YEAR_REGEX.findall(text_lower)
-    if exp_matches:
-        try:
-            years = [float(y) for y in exp_matches if float(y) < 45.0]
-            if years:
-                experience_years = max(years)
-        except Exception:
-            pass
-
-    if experience_years == 0.0:
-        years_found = [int(y) for y in DATE_YEAR_REGEX.findall(text) if 1990 <= int(y) <= datetime.now().year]
-        if len(years_found) >= 2:
-            span = max(years_found) - min(years_found)
-            if 0 < span <= 35:
-                experience_years = float(span)
+    # 4. Experience & Internships (strictly excluding studying/education spans)
+    experience_years = extract_experience_years(text)
 
     internships = extract_section_items(
         text,
@@ -1485,6 +1541,15 @@ def parse_resume_content(text: str, filename: str = "") -> dict:
         exp_yrs = float(llm_res.get("experience_years", 0.0) or 0.0)
         if exp_yrs == 0.0:
             exp_yrs = rule_res["experience_years"]
+        else:
+            is_student_flag, _ = extract_department_and_student_status(
+                education=education,
+                raw_text=text,
+                experience_years=0.0,
+                domain=llm_res.get("domain") or rule_res["domain"],
+            )
+            if is_student_flag and rule_res["experience_years"] == 0.0:
+                exp_yrs = 0.0
 
         certifications = list(dict.fromkeys((llm_res.get("certifications") or []) + rule_res["certifications"]))
         projects = list(dict.fromkeys((llm_res.get("projects") or []) + rule_res["projects"]))
