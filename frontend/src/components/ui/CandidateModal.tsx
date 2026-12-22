@@ -41,6 +41,12 @@ export default function CandidateModal({ candidate, onClose }: CandidateModalPro
   const domain = candidate.domain || candidate.evaluation?.domain || 'General';
   const roleTitle = candidate.role_title || candidate.technology_title || 'Candidate';
   const evaluation = candidate.evaluation || {};
+  const isStudent = Boolean(evaluation.is_student);
+  const department = (evaluation.department || '').trim();
+  const cleanEduDisplay = (candidate.education || '').replace(/[\uFFFD\uE000-\uF8FF]/g, ' ').replace(/\s{2,}/g, ' ').trim();
+  const academicLabel = isStudent
+    ? `${department || domain} Department`
+    : department || cleanEduDisplay || 'Qualification not specified';
   const overallScore = evaluation.overall_score ?? candidate.match?.ats_score ?? 0;
   const grade =
     evaluation.grade ||
@@ -89,7 +95,7 @@ export default function CandidateModal({ candidate, onClose }: CandidateModalPro
                 </span>
               </div>
               <p className="text-[12px] text-[#737373] truncate">
-                {roleTitle} · {candidate.education || 'Qualification not specified'} ·{' '}
+                {roleTitle} · {academicLabel} ·{' '}
                 <span className="font-mono">{candidate.file_name}</span>
               </p>
             </div>
@@ -174,7 +180,15 @@ export default function CandidateModal({ candidate, onClose }: CandidateModalPro
                       </span>
                     </div>
                     <p className="text-[12px] text-[#525252] mt-2">
-                      Qualification: <span className="text-[#171717] font-medium">{evaluation.qualification_level || candidate.education || 'General'}</span>
+                      {isStudent ? (
+                        <>
+                          Department: <span className="text-[#171717] font-medium">{department || domain}</span>
+                        </>
+                      ) : (
+                        <>
+                          Qualification: <span className="text-[#171717] font-medium">{evaluation.qualification_level || cleanEduDisplay || 'General'}</span>
+                        </>
+                      )}
                     </p>
                   </div>
 
@@ -246,10 +260,12 @@ export default function CandidateModal({ candidate, onClose }: CandidateModalPro
                         </p>
                       )}
 
-                      <p className="text-[12px] text-[#525252] leading-relaxed bg-white p-2.5 rounded-lg border border-[rgba(23,23,23,0.06)]">
-                        <span className="font-medium text-[#171717]">Advice: </span>
-                        {param.advice}
-                      </p>
+                      {param.score < 100 && param.advice && (
+                        <p className="text-[12px] text-[#525252] leading-relaxed bg-white p-2.5 rounded-lg border border-[rgba(23,23,23,0.06)]">
+                          <span className="font-medium text-[#171717]">Advice: </span>
+                          {param.advice}
+                        </p>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -262,10 +278,16 @@ export default function CandidateModal({ candidate, onClose }: CandidateModalPro
               <div className="p-4 rounded-xl bg-white border border-[rgba(23,23,23,0.08)]">
                 <h3 className="text-[14px] font-medium text-[#171717] flex items-center gap-2">
                   <Lightbulb className="w-4 h-4 text-[#2563eb]" strokeWidth={1.5} />
-                  <span>Recommended projects for {candidate.education || domain}</span>
+                  <span>
+                    {isStudent
+                      ? `Recommended projects for ${department || domain} department`
+                      : `Recommended projects for ${department || cleanEduDisplay || domain}`}
+                  </span>
                 </h3>
                 <p className="text-[12px] text-[#525252] mt-1">
-                  Tailored project suggestions aligned with the candidate&apos;s qualification, field ({domain}), and skill/project gaps.
+                  {isStudent
+                    ? `Tailored project suggestions aligned with your department (${department || domain}), field (${domain}), and skill/project gaps.`
+                    : `Tailored project suggestions aligned with the candidate's qualification, field (${domain}), and skill/project gaps.`}
                 </p>
               </div>
 
@@ -337,7 +359,9 @@ export default function CandidateModal({ candidate, onClose }: CandidateModalPro
                 </div>
 
                 <div className="p-5 rounded-xl bg-white border border-[rgba(23,23,23,0.08)] space-y-3">
-                  <h3 className="text-[13px] font-medium text-[#525252]">Role, field and qualification</h3>
+                  <h3 className="text-[13px] font-medium text-[#525252]">
+                    {isStudent ? 'Role, field and department' : 'Role, field and qualification'}
+                  </h3>
                   <div className="space-y-2.5 text-[13px]">
                     <div className="flex items-center gap-2">
                       <Briefcase className="w-4 h-4 text-[#737373] shrink-0" strokeWidth={1.5} />
@@ -346,7 +370,11 @@ export default function CandidateModal({ candidate, onClose }: CandidateModalPro
                     </div>
                     <div className="flex items-start gap-2 text-[#525252]">
                       <GraduationCap className="w-4 h-4 text-[#737373] shrink-0 mt-0.5" strokeWidth={1.5} />
-                      <span>{candidate.education || 'Qualification not specified'}</span>
+                      <span>
+                        {isStudent
+                          ? `Department: ${department || domain}`
+                          : cleanEduDisplay || 'Qualification not specified'}
+                      </span>
                     </div>
                     <div className="pt-2 border-t border-[rgba(23,23,23,0.08)] flex justify-between text-[12px]">
                       <span className="text-[#737373]">Experience</span>

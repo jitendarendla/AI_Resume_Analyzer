@@ -15,6 +15,7 @@ from app.services.parser_service import (
     extract_phone_from_text,
     extract_all_skills_comprehensively,
     extract_rule_based_details,
+    extract_department_and_student_status,
 )
 from app.services.evaluation_service import evaluate_candidate_profile
 
@@ -66,6 +67,15 @@ def _enrich_candidate_response(cand: Candidate, ranking: int = 0) -> CandidateRe
         cand_dict.evaluation = CandidateEvaluationSchema.model_validate(
             evaluate_candidate_profile(parsed_payload, raw_text)
         )
+    elif not cand_dict.evaluation.department:
+        is_student, dept = extract_department_and_student_status(
+            education=cand.education or "",
+            raw_text=raw_text,
+            experience_years=cand.experience_years or 0.0,
+            domain=domain,
+        )
+        cand_dict.evaluation.is_student = is_student
+        cand_dict.evaluation.department = dept
 
     if cand_dict.match and ranking > 0:
         cand_dict.match.ranking = ranking

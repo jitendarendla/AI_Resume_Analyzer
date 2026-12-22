@@ -175,3 +175,63 @@ def test_end_to_end_upload_analysis_and_export(tmp_path):
     export_res = client.get(f"/api/reports/export/{session_id}", headers=headers)
     assert export_res.status_code == 200
     assert export_res.headers["content-type"] == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+def test_no_advice_for_perfect_scored_parameters():
+    perfect_resume = """
+    Dr. Aarav Kapoor
+    Principal Scientist
+    aarav@example.com
+    Education: Ph.D. in Data Science (CGPA: 9.8, Distinction)
+    Skills: Python, SQL, Machine Learning, Deep Learning, NLP, TensorFlow, PyTorch, Pandas, Spark, Docker
+    Soft Skills: Communication, Leadership, Teamwork, Mentoring, Problem Solving
+    Experience: 7 years leading AI teams; improved model accuracy by 25% and reduced latency by 40%
+    Projects:
+    - Enterprise Search Ranking Engine (25% CTR lift)
+    - Real-Time Fraud Scoring Pipeline (40% fewer false positives)
+    - Automated Document Extraction System
+    Certifications:
+    - AWS Machine Learning Specialty
+    - Google Cloud Professional ML Engineer
+    - DeepLearning.AI Specialization
+    Achievements:
+    - Winner of National AI Innovation Award 2024
+    - Published 4 peer-reviewed papers in IEEE
+    - Best Employee of the Year 2025
+    """
+    parsed = {
+        "skills": ["Python", "SQL", "Machine Learning", "Deep Learning", "NLP", "TensorFlow", "PyTorch", "Pandas", "Spark", "Docker"],
+        "soft_skills": ["Communication", "Leadership", "Teamwork", "Mentoring", "Problem Solving"],
+        "education": "Ph.D. in Data Science (CGPA: 9.8)",
+        "experience_years": 7.0,
+        "internships": ["7 years leading AI teams"],
+        "projects": ["Project 1", "Project 2", "Project 3"],
+        "certifications": ["Cert 1", "Cert 2", "Cert 3"],
+        "achievements": ["Award 1", "Award 2", "Award 3"],
+        "domain": "Data & AI",
+    }
+    evaluation = evaluate_candidate_profile(parsed, perfect_resume)
+    assert evaluation["overall_score"] == 100.0
+    for param in evaluation["parameter_scores"]:
+        assert param["score"] == 100.0
+        assert param["advice"] == ""
+    assert evaluation["overall_advice"] == []
+
+
+def test_student_resume_shows_department_instead_of_qualification():
+    student_resume = """
+    Rahul Reddy
+    rahul.reddy@example.com
+    Education:
+    Sir Padampat Singhania University 2023 - Present
+    B.Tech in Computer Science AI & ML, GPA: 7.115
+    Sri Chaitanya Junior College 2021 - 2023
+    Skills: Python, SQL, Machine Learning
+    """
+    parsed = parse_resume_content(student_resume, "Rahul_Student.pdf")
+    evaluation = evaluate_candidate_profile(parsed, student_resume)
+    assert evaluation["is_student"] is True
+    assert "Computer Science" in evaluation["department"]
+    for proj in evaluation["project_suggestions"]:
+        assert "department" in proj["why_recommended"].lower()
+        assert "qualification" not in proj["why_recommended"].lower()

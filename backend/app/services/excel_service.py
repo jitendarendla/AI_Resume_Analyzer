@@ -114,7 +114,10 @@ def generate_excel_report(report_name: str, candidate_data: list[dict]) -> str:
             for p in evaluation.get("project_suggestions", [])
         ])
 
-        qual_display = education or evaluation.get("qualification_level", "N/A")
+        if evaluation.get("is_student") and evaluation.get("department"):
+            qual_display = f"Department: {evaluation['department']}"
+        else:
+            qual_display = education or evaluation.get("qualification_level", "N/A")
 
         summary_rows.append([
             idx,

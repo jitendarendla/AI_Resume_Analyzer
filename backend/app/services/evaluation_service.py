@@ -289,9 +289,9 @@ def classify_qualification(education: str, raw_text: str = "") -> tuple[str, flo
     bonus = 5.0 if has_honors else 0.0
 
     if any(k in combined for k in ["ph.d", "phd", "doctorate", "m.d", "mbbs"]):
-        return "Doctorate / Medical", min(100.0, 95.0 + bonus), "Doctorate / Professional Medical Degree"
+        return "Doctorate / Medical", 100.0, "Doctorate / Professional Medical Degree"
     if any(k in combined for k in ["mba", "pgdm", "m.tech", "m.e", "m.s", "m.sc", "m.com", "m.a", "mca", "m.pharm", "llm", "master"]):
-        return "Postgraduate / Master's", min(100.0, 88.0 + bonus), "Postgraduate / Master's Qualification"
+        return "Postgraduate / Master's", min(100.0, 95.0 + bonus), "Postgraduate / Master's Qualification"
     if any(k in combined for k in ["b.tech", "b.e", "b.sc", "b.com", "bba", "bca", "b.a", "b.pharm", "b.arch", "b.ed", "b.des", "llb", "bds", "bachelor", "degree"]):
         return "Undergraduate / Bachelor's", min(100.0, 78.0 + bonus), "Undergraduate / Bachelor's Qualification"
     if any(k in combined for k in ["diploma", "associate", "polytechnic", "iti"]):
@@ -324,7 +324,9 @@ def recommend_projects_for_qualification(
     education: str,
     skills: list[str],
     existing_projects: list[str],
-    missing_skills: list[str] = None
+    missing_skills: list[str] = None,
+    is_student: bool = False,
+    department: str = "",
 ) -> list[dict[str, Any]]:
     """Recommend 3-4 tailored projects matching the candidate's qualification, domain, and skill gaps."""
     edu_lower = (education or "").lower()
@@ -366,9 +368,15 @@ def recommend_projects_for_qualification(
         already_similar = any(word in proj_text for word in proj["title"].lower().split()[:2] if len(word) > 4)
         priority = (gap_overlap * 3) + new_skills_count - (2 if already_similar else 0)
 
-        qual_note = f"Tailored for {qualification_level}"
-        if education:
+        if is_student:
+            dept_label = department or domain or "your"
+            qual_note = f"Tailored for {dept_label} department"
+        elif department:
+            qual_note = f"Tailored for {department} ({qualification_level})"
+        elif education:
             qual_note = f"Tailored for your qualification ({education[:55]})"
+        else:
+            qual_note = f"Tailored for {qualification_level}"
 
         scored_suggestions.append((
             priority,
@@ -395,6 +403,8 @@ def evaluate_candidate_profile(
     Evaluate a candidate from ANY field across parameters 02..08,
     produce score-driven advice, and suggest qualification-based projects.
     """
+    from app.services.parser_service import extract_department_and_student_status
+
     skills = parsed_data.get("skills") or []
     soft_skills = parsed_data.get("soft_skills") or []
     education = parsed_data.get("education") or ""
@@ -404,6 +414,12 @@ def evaluate_candidate_profile(
     certifications = parsed_data.get("certifications") or []
     achievements = parsed_data.get("achievements") or []
     domain = parsed_data.get("domain") or "General"
+    is_student, department = extract_department_and_student_status(
+        education=education,
+        raw_text=raw_text,
+        experience_years=experience_years,
+        domain=domain,
+    )
 
     text_lower = (raw_text or "").lower()
     metrics_hits = len(re.findall(r'\b\d+(?:\.\d+)?%|\$\d+|₹\d+|\b\d+\+\b', raw_text or ""))
@@ -412,7 +428,7 @@ def evaluate_candidate_profile(
     # 02: Technical / Domain Skills (25%)
     n_skills = len(skills)
     if n_skills >= 10:
-        skills_score = 94.0
+        skills_score = 100.0
     elif n_skills >= 6:
         skills_score = 80.0
     elif n_skills >= 3:
@@ -424,7 +440,9 @@ def evaluate_candidate_profile(
     if jd_text and jd_match_pct is not None:
         skills_score = round((skills_score * 0.55) + (jd_match_pct * 0.45), 1)
 
-    if skills_score >= 80:
+    if skills_score >= 100.0:
+        skills_advice = ""
+    elif skills_score >= 80:
         skills_advice = f"Strong {domain} skill coverage ({n_skills} skills detected). Keep your top 6-8 core skills prominent near the top of the resume."
     elif missing_skills:
         skills_advice = f"Build or highlight key missing skills ({', '.join(missing_skills[:4])}) and group skills clearly by category."
@@ -433,7 +451,9 @@ def evaluate_candidate_profile(
 
     # 03: Education (15%)
     qual_level, edu_score, qual_evidence = classify_qualification(education, raw_text)
-    if edu_score >= 80:
+    if edu_score >= 100.0:
+        edu_advice = ""
+    elif edu_score >= 80:
         edu_advice = "Education credentials are well-represented. Include relevant coursework or honors if applying as an early-career candidate."
     else:
         edu_advice = "List your highest degree/diploma, institution name, graduation year, and key coursework or academic score clearly."
@@ -441,7 +461,7 @@ def evaluate_candidate_profile(
     # 04: Projects (15%)
     n_proj = len(projects)
     if n_proj >= 3:
-        proj_score = 88.0
+        proj_score = 100.0
     elif n_proj == 2:
         proj_score = 74.0
     elif n_proj == 1:
@@ -451,7 +471,9 @@ def evaluate_candidate_profile(
     if n_proj > 0 and metrics_hits >= 2:
         proj_score = min(100.0, proj_score + 8.0)
 
-    if proj_score >= 75:
+    if proj_score >= 100.0:
+        proj_advice = ""
+    elif proj_score >= 75:
         proj_advice = "Great project portfolio. Make sure each project bullet states the problem solved, tools used, and measurable outcome."
     else:
         proj_advice = "Add 2-3 qualification-aligned projects (see recommended projects below) with clear outcomes and tools used."
@@ -459,7 +481,7 @@ def evaluate_candidate_profile(
     # 05: Internship / Experience (20%)
     n_intern = len(internships)
     if experience_years >= 5:
-        exp_score = 95.0
+        exp_score = 100.0
     elif experience_years >= 2:
         exp_score = 84.0
     elif experience_years >= 1:
@@ -473,7 +495,9 @@ def evaluate_candidate_profile(
     if (experience_years > 0 or n_intern > 0) and metrics_hits >= 2:
         exp_score = min(100.0, exp_score + 5.0)
 
-    if exp_score >= 75:
+    if exp_score >= 100.0:
+        exp_advice = ""
+    elif exp_score >= 75:
         exp_advice = "Solid practical experience. Strengthen impact by starting bullets with action verbs and quantifying results (%, time saved, revenue/volume)."
     else:
         exp_advice = "Gain hands-on experience via internships, apprenticeships, freelance work, or volunteering, and quantify your contributions."
@@ -481,7 +505,7 @@ def evaluate_candidate_profile(
     # 06: Certifications (10%)
     n_cert = len(certifications)
     if n_cert >= 3:
-        cert_score = 95.0
+        cert_score = 100.0
     elif n_cert == 2:
         cert_score = 80.0
     elif n_cert == 1:
@@ -490,7 +514,9 @@ def evaluate_candidate_profile(
         cert_score = 20.0
 
     cert_rec = DOMAIN_CERT_SUGGESTIONS.get(domain, DOMAIN_CERT_SUGGESTIONS["General"])
-    if cert_score >= 75:
+    if cert_score >= 100.0:
+        cert_advice = ""
+    elif cert_score >= 75:
         cert_advice = "Strong certification profile. Ensure issuing organization and completion year are listed."
     else:
         cert_advice = f"Earn 1-2 recognized certifications in {domain}, such as: {cert_rec}."
@@ -498,7 +524,7 @@ def evaluate_candidate_profile(
     # 07: Achievements (5%)
     n_ach = len(achievements)
     if n_ach >= 3:
-        ach_score = 95.0
+        ach_score = 100.0
     elif n_ach == 2:
         ach_score = 82.0
     elif n_ach == 1:
@@ -506,18 +532,22 @@ def evaluate_candidate_profile(
     else:
         ach_score = 22.0
 
-    if ach_score >= 75:
+    if ach_score >= 100.0:
+        ach_advice = ""
+    elif ach_score >= 75:
         ach_advice = "Compelling achievements that differentiate your profile. Keep measurable milestones front and center."
     else:
         ach_advice = "Add an 'Achievements & Awards' section (scholarships, competition ranks, top performer awards, publications, or exceeded targets)."
 
     # 08: Soft Skills & Communication (10%)
     n_soft = len(soft_skills)
-    comm_bonus = min(35.0, (action_hits * 4.5) + (metrics_hits * 4.0))
-    soft_base = 20.0 + min(45.0, n_soft * 11.0)
+    comm_bonus = min(25.0, (action_hits * 4.5) + (metrics_hits * 4.5))
+    soft_base = 20.0 + min(55.0, n_soft * 11.0)
     soft_score = round(min(100.0, soft_base + comm_bonus), 1)
 
-    if soft_score >= 75:
+    if soft_score >= 100.0:
+        soft_advice = ""
+    elif soft_score >= 75:
         soft_advice = "Strong communication signals and soft skills. Continue pairing soft skills (leadership, teamwork) with real workplace examples."
     else:
         soft_advice = "Strengthen communication & soft-skill evidence: highlight leadership, teamwork, and client/stakeholder communication using action verbs and numbers."
@@ -560,7 +590,10 @@ def evaluate_candidate_profile(
         top_p = max(parameter_scores, key=lambda x: x["score"])
         strengths = [f"Relative strength in {top_p['name']} ({top_p['score']}%)"]
 
-    lowest_params = sorted(parameter_scores, key=lambda x: x["score"])[:3]
+    lowest_params = [
+        p for p in sorted(parameter_scores, key=lambda x: x["score"])
+        if p["score"] < 100.0 and p["advice"]
+    ][:3]
     overall_advice = [f"[{p['code']} {p['name']} - {p['score']}%] {p['advice']}" for p in lowest_params]
 
     project_suggestions = recommend_projects_for_qualification(
@@ -570,6 +603,8 @@ def evaluate_candidate_profile(
         skills=skills,
         existing_projects=projects,
         missing_skills=missing_skills or [],
+        is_student=is_student,
+        department=department,
     )
 
     return {
@@ -577,6 +612,8 @@ def evaluate_candidate_profile(
         "grade": _grade_from_score(overall_score),
         "domain": domain,
         "qualification_level": qual_level,
+        "is_student": is_student,
+        "department": department,
         "parameter_scores": parameter_scores,
         "strengths": strengths,
         "overall_advice": overall_advice,

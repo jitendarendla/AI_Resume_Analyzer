@@ -173,7 +173,7 @@ TECH_CASING = {
     "quickbooks": "QuickBooks", "iso 9001": "ISO 9001"
 }
 
-ZERO_WIDTH_RE = re.compile(r'[\u200b-\u200d\ufeff\xad\ue000-\uf8ff]')
+ZERO_WIDTH_RE = re.compile(r'[\u200b-\u200d\ufeff\xad\ue000-\uf8ff\ufffd]')
 
 def preprocess_resume_text(text: str) -> str:
     if not text:
@@ -1015,6 +1015,82 @@ def detect_candidate_domain_and_title(
             return detected_domain, "Cloud / DevOps Engineer"
 
     return detected_domain, default_titles.get(detected_domain, "Candidate")
+
+def extract_department_and_student_status(
+    education: str = "",
+    raw_text: str = "",
+    experience_years: float = 0.0,
+    domain: str = "General",
+) -> tuple[bool, str]:
+    """Detect whether candidate is a current student and extract a clean department/branch name."""
+    edu_clean = preprocess_resume_text(education or "")
+    text_head = preprocess_resume_text((raw_text or "")[:3000])
+    combined = f"{edu_clean}\n{text_head}".lower()
+
+    has_ongoing_edu_dates = bool(
+        re.search(r'\b20\d\d\s*[-–to]+\s*(?:present|current|ongoing|expected|pursuing)\b', combined)
+    )
+    has_student_markers = any(
+        kw in combined
+        for kw in [
+            "pursuing", "currently studying", "final year", "pre-final",
+            "expected graduation", "undergraduate student", "b.tech student",
+            "college student", "semester", "cgpa", "sgpa"
+        ]
+    )
+    is_student = has_ongoing_edu_dates or (has_student_markers and float(experience_years or 0.0) <= 1.0)
+
+    # Extract clean department / specialization from degree string or explicit labels
+    department = ""
+    search_sources = [edu_clean, text_head]
+    dept_patterns = [
+        re.compile(
+            r'\b(?:department\s+of|dept\.?\s+of|branch|specialization|stream|major)\s*[:\-–]?\s*([A-Za-z][A-Za-z0-9&\s,/+-]{2,55})',
+            re.IGNORECASE,
+        ),
+        re.compile(
+            r'\b(?:b\.?\s*tech|b\.?\s*e|m\.?\s*tech|m\.?\s*e|b\.?\s*sc|m\.?\s*sc|b\.?\s*com|m\.?\s*com|bba|mba|bca|mca|b\.?\s*a|m\.?\s*a|b\.?\s*pharm|m\.?\s*pharm|b\.?\s*des|bachelor(?:\'s)?|master(?:\'s)?|diploma)\s+(?:in|of)\s+([A-Za-z][A-Za-z0-9&\s,/+-]{2,55})',
+            re.IGNORECASE,
+        ),
+    ]
+
+    for src in search_sources:
+        if not src:
+            continue
+        for pat in dept_patterns:
+            m = pat.search(src)
+            if m:
+                cand = m.group(1)
+                # Trim trailing GPA/CGPA, dates, institutions, percentages
+                cand = re.split(
+                    r'(?:\b(?:gpa|cgpa|sgpa|percentage|university|college|institute|school|from|at|20\d\d|19\d\d)\b|[,;\n|])',
+                    cand,
+                    maxsplit=1,
+                    flags=re.IGNORECASE,
+                )[0].strip(" .,-–:")
+                cand = re.sub(r'\s{2,}', ' ', cand).strip()
+                if cand and 2 <= len(cand) <= 55:
+                    department = cand
+                    break
+        if department:
+            break
+
+    if not department:
+        domain_dept_fallback = {
+            "Software & IT": "Computer Science & IT",
+            "Data & AI": "Data Science & AI",
+            "Finance & Accounting": "Commerce, Accounting & Finance",
+            "Marketing & Sales": "Marketing & Business",
+            "HR & Operations": "Human Resources & Operations",
+            "Healthcare & Life Sciences": "Healthcare & Life Sciences",
+            "Core Engineering": "Engineering",
+            "Design & Media": "Design & Media",
+            "Education & Teaching": "Education",
+            "Legal & Compliance": "Law & Legal Studies",
+        }
+        department = domain_dept_fallback.get(domain or "General", domain or "General")
+
+    return is_student, department
 
 def extract_technology_title(text: str = "", filename: str = "", skills: list = None, education: str = "") -> str:
     _, title = detect_candidate_domain_and_title(text, filename, skills, education)

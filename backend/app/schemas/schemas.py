@@ -64,6 +64,8 @@ class CandidateEvaluationSchema(BaseModel):
     grade: str = "Needs Improvement"
     domain: str = "General"
     qualification_level: str = "General"
+    is_student: bool = False
+    department: str = ""
     parameter_scores: List[ParameterScoreSchema] = []
     strengths: List[str] = []
     overall_advice: List[str] = []
