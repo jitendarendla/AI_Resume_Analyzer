@@ -70,6 +70,7 @@ def export_excel_report(
                 "internships": c.internships or [],
                 "achievements": c.achievements or [],
                 "evaluation": c.evaluation or {},
+                "ats_score": c.match.ats_score if c.match else None,
                 "raw_text": c.raw_text or ""
             })
 

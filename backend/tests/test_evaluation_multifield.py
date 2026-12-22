@@ -91,7 +91,9 @@ def test_matching_and_excel_two_sheets(tmp_path):
     parsed = parse_resume_content(resume_text, "Vikram_Mech.pdf")
     match = match_candidate_to_jd(parsed["skills"], resume_text, "", parsed_data=parsed)
     assert "evaluation" in match
-    assert match["ats_score"] == match["evaluation"]["overall_score"]
+    assert match["ats_score"] > 0.0
+    assert match["evaluation"]["overall_score"] > 0.0
+    assert match["ats_score"] != match["evaluation"]["overall_score"]
 
     filepath = generate_excel_report(
         "All Fields Batch",
@@ -119,7 +121,9 @@ def test_matching_and_excel_two_sheets(tmp_path):
     assert "Candidate Summary" in wb.sheetnames
     assert "Scoring & Advice" in wb.sheetnames
     ws2 = wb["Scoring & Advice"]
-    headers = [ws2.cell(row=1, column=i).value for i in range(1, 15)]
+    headers = [ws2.cell(row=1, column=i).value for i in range(1, 16)]
+    assert "ATS Score" in headers
+    assert "Overall Score" in headers
     assert "02 Technical/Domain Skills" in headers
     assert "08 Soft Skills" in headers
     assert "Recommended Projects (By Qualification)" in headers
@@ -168,6 +172,7 @@ def test_end_to_end_upload_analysis_and_export(tmp_path):
     assert len(cands) >= 1
     meera = cands[0]
     assert meera["domain"] == "HR & Operations"
+    assert meera["match"]["ats_score"] > 0
     assert meera["evaluation"]["overall_score"] > 0
     assert len(meera["evaluation"]["parameter_scores"]) == 7
     assert len(meera["evaluation"]["project_suggestions"]) == 3

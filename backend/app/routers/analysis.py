@@ -6,7 +6,7 @@ from sqlalchemy import or_, desc, asc
 from app.core.database import get_db
 from app.core.dependencies import get_current_recruiter
 from app.models.models import Recruiter, Candidate, CandidateMatch, UploadSession, UploadHistory
-from app.schemas.schemas import CandidateResponse, CandidateEvaluationSchema
+from app.schemas.schemas import CandidateResponse, CandidateEvaluationSchema, CandidateMatchSchema
 from app.services.parser_service import (
     clean_candidate_name,
     clean_candidate_location,
@@ -19,6 +19,7 @@ from app.services.parser_service import (
     extract_experience_years,
 )
 from app.services.evaluation_service import evaluate_candidate_profile
+from app.services.matching_service import calculate_ats_score
 
 router = APIRouter(prefix="/api/analysis", tags=["Candidate Analysis"])
 
@@ -106,6 +107,41 @@ def _enrich_candidate_response(cand: Candidate, ranking: int = 0) -> CandidateRe
         cand_dict.evaluation.is_student = is_student
         cand_dict.evaluation.department = dept
 
+    if cand_dict.match is None or (
+        cand_dict.evaluation
+        and cand_dict.match.ats_score == cand_dict.evaluation.overall_score
+    ):
+        jd_text = ""
+        try:
+            jd_text = (cand.session.job_description or "") if cand.session else ""
+        except Exception:
+            jd_text = ""
+        ats_payload = {
+            "email": resolved_email,
+            "phone": resolved_phone,
+            "location": cand_dict.location,
+            "linkedin": cand_dict.linkedin,
+            "github": cand_dict.github,
+            "education": cand_dict.education,
+            "experience_years": cand_dict.experience_years,
+            "internships": cand_dict.internships,
+            "projects": cand_dict.projects,
+            "certifications": cand_dict.certifications,
+        }
+        ats_sc, sk_pct, m_sk, miss_sk = calculate_ats_score(
+            resolved_skills, raw_text, jd_text, parsed_data=ats_payload
+        )
+        if cand_dict.match is None:
+            cand_dict.match = CandidateMatchSchema(
+                ats_score=ats_sc,
+                skill_match_pct=sk_pct,
+                matched_skills=m_sk,
+                missing_skills=miss_sk,
+                ranking=ranking if ranking > 0 else 0,
+            )
+        elif not jd_text.strip():
+            cand_dict.match.ats_score = ats_sc
+
     if cand_dict.match and ranking > 0:
         cand_dict.match.ranking = ranking
     return cand_dict
@@ -190,12 +226,24 @@ def get_candidates(
         query = query.order_by(asc(order_col))
 
     total = query.count()
-    candidates = query.offset((page - 1) * limit).limit(limit).all()
-
-    results = [
-        _enrich_candidate_response(cand, ranking=idx)
-        for idx, cand in enumerate(candidates, start=(page - 1) * limit + 1)
-    ]
+    if sort_by == "overall_score":
+        all_candidates = query.all()
+        enriched = [_enrich_candidate_response(cand) for cand in all_candidates]
+        enriched.sort(
+            key=lambda c: c.evaluation.overall_score if c.evaluation else 0.0,
+            reverse=(sort_order == "desc"),
+        )
+        page_slice = enriched[(page - 1) * limit : page * limit]
+        for idx, item in enumerate(page_slice, start=(page - 1) * limit + 1):
+            if item.match:
+                item.match.ranking = idx
+        results = page_slice
+    else:
+        candidates = query.offset((page - 1) * limit).limit(limit).all()
+        results = [
+            _enrich_candidate_response(cand, ranking=idx)
+            for idx, cand in enumerate(candidates, start=(page - 1) * limit + 1)
+        ]
 
     return {
         "total": total,

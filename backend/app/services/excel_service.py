@@ -16,6 +16,7 @@ from app.services.parser_service import (
     extract_all_skills_comprehensively,
 )
 from app.services.evaluation_service import evaluate_candidate_profile
+from app.services.matching_service import calculate_ats_score
 
 def _sanitize_excel_cell(value: object, max_len: int = 32000) -> str:
     """Strip OpenPyXL-illegal XML control characters and clamp cell text for Excel."""
@@ -108,6 +109,25 @@ def generate_excel_report(report_name: str, candidate_data: list[dict]) -> str:
         param_map = {p["code"]: p["score"] for p in evaluation.get("parameter_scores", [])}
         overall_score = evaluation.get("overall_score", 0.0)
         grade = evaluation.get("grade", "N/A")
+        ats_score = item.get("ats_score")
+        if ats_score is None and isinstance(item.get("match"), dict):
+            ats_score = item["match"].get("ats_score")
+        if ats_score is None:
+            ats_score, _, _, _ = calculate_ats_score(
+                all_skills,
+                raw_text,
+                "",
+                parsed_data={
+                    "email": email,
+                    "phone": phone,
+                    "location": clean_loc,
+                    "education": education,
+                    "experience_years": item.get("experience_years") or 0.0,
+                    "internships": item.get("internships") or [],
+                    "projects": item.get("projects") or [],
+                    "certifications": item.get("certifications") or [],
+                },
+            )
         advice_str = " | ".join(evaluation.get("overall_advice", []))
         proj_str = " | ".join([
             f"{p['title']} ({', '.join(p.get('skills_gained', [])[:3])})"
@@ -129,6 +149,7 @@ def generate_excel_report(report_name: str, candidate_data: list[dict]) -> str:
             _sanitize_excel_cell(skills_str),
             _sanitize_excel_cell(domain, 120),
             _sanitize_excel_cell(qual_display, 255),
+            _sanitize_excel_cell(f"{ats_score}%", 40),
             _sanitize_excel_cell(f"{overall_score}% ({grade})", 60),
         ])
 
@@ -137,6 +158,7 @@ def generate_excel_report(report_name: str, candidate_data: list[dict]) -> str:
             _sanitize_excel_cell(clean_name, 200),
             _sanitize_excel_cell(domain, 120),
             _sanitize_excel_cell(qual_display, 255),
+            ats_score,
             overall_score,
             param_map.get("02", 0.0),
             param_map.get("03", 0.0),
@@ -150,8 +172,8 @@ def generate_excel_report(report_name: str, candidate_data: list[dict]) -> str:
         ])
 
     if not summary_rows:
-        summary_rows.append([1, "N/A", "N/A", "N/A", "N/A", "N/A", "N/A", "N/A", "N/A", "N/A"])
-        eval_rows.append([1, "N/A", "N/A", "N/A", 0, 0, 0, 0, 0, 0, 0, 0, "N/A", "N/A"])
+        summary_rows.append([1, "N/A", "N/A", "N/A", "N/A", "N/A", "N/A", "N/A", "N/A", "N/A", "N/A"])
+        eval_rows.append([1, "N/A", "N/A", "N/A", 0, 0, 0, 0, 0, 0, 0, 0, 0, "N/A", "N/A"])
 
     wb = openpyxl.Workbook()
 
@@ -185,7 +207,7 @@ def generate_excel_report(report_name: str, candidate_data: list[dict]) -> str:
 
     summary_headers = [
         "S.No", "Candidate Name", "Email ID", "Phone Number", "Location",
-        "Technology/Title", "Skills", "Field / Domain", "Qualification", "Overall Score"
+        "Technology/Title", "Skills", "Field / Domain", "Qualification", "ATS Score", "Overall Score"
     ]
     ws.append(summary_headers)
     ws.row_dimensions[1].height = 34
@@ -204,9 +226,9 @@ def generate_excel_report(report_name: str, candidate_data: list[dict]) -> str:
             cell = ws.cell(row=row_idx, column=col_num)
             cell.fill = fill
             cell.border = thin_border
-            if col_num in (1, 4, 5, 10):
+            if col_num in (1, 4, 5, 10, 11):
                 cell.alignment = Alignment(horizontal="center", vertical="center")
-                cell.font = title_font if col_num == 10 else data_font
+                cell.font = title_font if col_num in (10, 11) else data_font
             elif col_num == 2:
                 cell.alignment = Alignment(horizontal="left", vertical="center")
                 cell.font = name_font
@@ -222,7 +244,7 @@ def generate_excel_report(report_name: str, candidate_data: list[dict]) -> str:
 
     for col_letter, width in {
         "A": 8, "B": 26, "C": 30, "D": 18, "E": 22,
-        "F": 28, "G": 55, "H": 24, "I": 28, "J": 22,
+        "F": 28, "G": 55, "H": 24, "I": 28, "J": 14, "K": 22,
     }.items():
         ws.column_dimensions[col_letter].width = width
 
@@ -231,7 +253,7 @@ def generate_excel_report(report_name: str, candidate_data: list[dict]) -> str:
     ws2.freeze_panes = "A2"
 
     eval_headers = [
-        "S.No", "Candidate Name", "Field / Domain", "Qualification", "Overall Score",
+        "S.No", "Candidate Name", "Field / Domain", "Qualification", "ATS Score", "Overall Score",
         "02 Technical/Domain Skills", "03 Education", "04 Projects",
         "05 Internship/Experience", "06 Certifications", "07 Achievements",
         "08 Soft Skills", "Personalized Advice", "Recommended Projects (By Qualification)"
@@ -253,9 +275,9 @@ def generate_excel_report(report_name: str, candidate_data: list[dict]) -> str:
             cell = ws2.cell(row=row_idx, column=col_num)
             cell.fill = fill
             cell.border = thin_border
-            if col_num == 1 or (5 <= col_num <= 12):
+            if col_num == 1 or (5 <= col_num <= 13):
                 cell.alignment = Alignment(horizontal="center", vertical="center")
-                cell.font = title_font if col_num == 5 else data_font
+                cell.font = title_font if col_num in (5, 6) else data_font
             elif col_num == 2:
                 cell.alignment = Alignment(horizontal="left", vertical="center")
                 cell.font = name_font
@@ -264,9 +286,9 @@ def generate_excel_report(report_name: str, candidate_data: list[dict]) -> str:
                 cell.font = skills_font
 
     for col_letter, width in {
-        "A": 8, "B": 24, "C": 22, "D": 26, "E": 14,
-        "F": 16, "G": 14, "H": 14, "I": 16, "J": 15,
-        "K": 15, "L": 14, "M": 55, "N": 60,
+        "A": 8, "B": 24, "C": 22, "D": 26, "E": 14, "F": 14,
+        "G": 16, "H": 14, "I": 14, "J": 16, "K": 15,
+        "L": 15, "M": 14, "N": 55, "O": 60,
     }.items():
         ws2.column_dimensions[col_letter].width = width
 

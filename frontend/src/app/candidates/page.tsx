@@ -193,6 +193,8 @@ export default function CandidatesPage() {
             >
               <option value="ats_score-desc" className="bg-white">ATS score: high to low</option>
               <option value="ats_score-asc" className="bg-white">ATS score: low to high</option>
+              <option value="overall_score-desc" className="bg-white">Overall score: high to low</option>
+              <option value="overall_score-asc" className="bg-white">Overall score: low to high</option>
               <option value="experience-desc" className="bg-white">Experience: high to low</option>
               <option value="name-asc" className="bg-white">Name: A to Z</option>
             </select>
@@ -223,6 +225,7 @@ export default function CandidatesPage() {
                   <th className="py-3 px-4">#</th>
                   <th className="py-3 px-4">Candidate</th>
                   <th className="py-3 px-4">Field & role</th>
+                  <th className="py-3 px-4 text-right">ATS score</th>
                   <th className="py-3 px-4 text-right">Overall score</th>
                   <th className="py-3 px-4">Experience</th>
                   <th className="py-3 px-4">Skills</th>
@@ -232,13 +235,14 @@ export default function CandidatesPage() {
               <tbody className="divide-y divide-[rgba(23,23,23,0.06)] text-[13px] text-[#171717]">
                 {loading ? (
                   <tr>
-                    <td colSpan={7} className="p-12 text-center text-[#737373]">
+                    <td colSpan={8} className="p-12 text-center text-[#737373]">
                       Loading candidate records
                     </td>
                   </tr>
                 ) : candidates.length > 0 ? (
                   candidates.map((candidate, idx) => {
-                    const overallScore = candidate.evaluation?.overall_score ?? candidate.match?.ats_score ?? candidate.ats_score;
+                    const atsScore = candidate.match?.ats_score ?? candidate.ats_score;
+                    const overallScore = candidate.evaluation?.overall_score;
                     const domainLabel = candidate.domain || candidate.evaluation?.domain || 'General';
                     return (
                       <tr
@@ -265,7 +269,11 @@ export default function CandidatesPage() {
                           </p>
                         </td>
 
-                        <td className="py-3.5 px-4 text-right font-mono tabular-nums text-[#171717]">
+                        <td className="py-3.5 px-4 text-right font-mono tabular-nums text-[#1d4ed8] font-medium">
+                          {atsScore !== undefined && atsScore !== null ? `${atsScore}%` : '--'}
+                        </td>
+
+                        <td className="py-3.5 px-4 text-right font-mono tabular-nums text-[#171717] font-medium">
                           {overallScore !== undefined && overallScore !== null ? `${overallScore}%` : '--'}
                         </td>
 
@@ -312,7 +320,7 @@ export default function CandidatesPage() {
                   })
                 ) : (
                   <tr>
-                    <td colSpan={7} className="p-12 text-center text-[#737373]">
+                    <td colSpan={8} className="p-12 text-center text-[#737373]">
                       No candidates match the current filters
                     </td>
                   </tr>

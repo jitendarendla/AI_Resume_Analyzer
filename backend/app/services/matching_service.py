@@ -49,6 +49,65 @@ def skills_overlap(cand_skills: list[str], jd_skills: set[str]) -> tuple[list[st
 
     return sorted(matched), sorted(missing)
 
+def calculate_ats_score(
+    candidate_skills: list[str],
+    raw_text: str,
+    jd_text: str = "",
+    parsed_data: dict = None,
+) -> tuple[float, float, list[str], list[str]]:
+    """
+    Compute dedicated ATS Score (0-100) separately from the 02-08 Overall Profile Score.
+    - With JD: skill match % (70%) + JD keyword overlap (30%).
+    - Without JD: ATS parseability & completeness (contact 30 + sections 40 + keywords/impact 30).
+    """
+    if jd_text and jd_text.strip():
+        jd_skills = extract_jd_skills(jd_text)
+        matched_skills, missing_skills = skills_overlap(candidate_skills, jd_skills)
+        skill_match_pct = (len(matched_skills) / len(jd_skills)) * 100.0 if jd_skills else 75.0
+
+        jd_words = set(re.findall(r'\w+', jd_text.lower()))
+        cand_words = set(re.findall(r'\w+', (raw_text or "").lower()))
+        word_overlap = (len(jd_words.intersection(cand_words)) / max(len(jd_words), 1)) * 100.0 if jd_words else 50.0
+
+        ats_score = round(min(100.0, max(10.0, (skill_match_pct * 0.7) + (word_overlap * 0.3))), 1)
+        return ats_score, round(min(100.0, skill_match_pct), 1), matched_skills, missing_skills
+
+    # No JD provided: compute standalone ATS Resume Parseability & Completeness Score
+    data = parsed_data or {}
+    text_lower = (raw_text or "").lower()
+
+    contact_pts = 0.0
+    if data.get("email") or re.search(r'[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}', raw_text or ""):
+        contact_pts += 10.0
+    if data.get("phone") or re.search(r'\d{7,}', re.sub(r'\D', '', raw_text or "")):
+        contact_pts += 10.0
+    if data.get("location"):
+        contact_pts += 5.0
+    if data.get("linkedin") or data.get("github") or "linkedin.com" in text_lower or "github.com" in text_lower:
+        contact_pts += 5.0
+
+    section_pts = 0.0
+    if candidate_skills:
+        section_pts += 10.0
+    if data.get("education") or any(k in text_lower for k in ("education", "b.tech", "bachelor", "master", "degree", "university")):
+        section_pts += 10.0
+    if float(data.get("experience_years") or 0.0) > 0 or (data.get("internships") or []):
+        section_pts += 10.0
+    if (data.get("projects") or []) or (data.get("certifications") or []):
+        section_pts += 10.0
+
+    skill_density_pts = min(15.0, len(candidate_skills) * 2.0)
+    action_hits = sum(
+        1 for v in ("led", "managed", "built", "designed", "developed", "analyzed", "improved", "delivered", "implemented")
+        if re.search(r'\b' + v + r'\b', text_lower)
+    )
+    metrics_hits = len(re.findall(r'\b\d+(?:\.\d+)?%|\$\d+|₹\d+|\b\d+\+\b', raw_text or ""))
+    impact_pts = min(15.0, (action_hits * 2.0) + (metrics_hits * 2.5))
+
+    ats_score = round(min(100.0, max(15.0, contact_pts + section_pts + skill_density_pts + impact_pts)), 1)
+    skill_match_pct = round(min(100.0, 40.0 + len(candidate_skills) * 6.0), 1)
+    return ats_score, skill_match_pct, candidate_skills[:6], []
+
 def match_candidate_to_jd(
     candidate_skills: list[str],
     raw_text: str,
@@ -57,49 +116,15 @@ def match_candidate_to_jd(
 ) -> dict:
     from app.services.evaluation_service import evaluate_candidate_profile
 
-    if not jd_text or not jd_text.strip():
-        matched = candidate_skills[:6]
-        if parsed_data is not None:
-            evaluation = evaluate_candidate_profile(parsed_data, raw_text)
-            overall = evaluation["overall_score"]
-            missing = [
-                f"{p['name']} (Improve)"
-                for p in sorted(evaluation["parameter_scores"], key=lambda x: x["score"])[:3]
-                if p["score"] < 70
-            ]
-            return {
-                "ats_score": overall,
-                "skill_match_pct": round(min(100.0, 40.0 + len(candidate_skills) * 6.0), 1),
-                "matched_skills": matched,
-                "missing_skills": missing,
-                "evaluation": evaluation,
-            }
-        return {
-            "ats_score": round(min(85.0, 60.0 + len(candidate_skills) * 3.5), 1),
-            "skill_match_pct": round(min(90.0, 50.0 + len(candidate_skills) * 4.0), 1),
-            "matched_skills": matched,
-            "missing_skills": [],
-        }
-
-    jd_skills = extract_jd_skills(jd_text)
-    matched_skills, missing_skills = skills_overlap(candidate_skills, jd_skills)
-
-    if jd_skills:
-        skill_match_pct = (len(matched_skills) / len(jd_skills)) * 100.0
-    else:
-        skill_match_pct = 75.0
-
-    # Keyword text overlap score
-    jd_words = set(re.findall(r'\w+', jd_text.lower()))
-    cand_words = set(re.findall(r'\w+', raw_text.lower()))
-    word_overlap = len(jd_words.intersection(cand_words)) / max(len(jd_words), 1) * 100.0 if jd_words else 50.0
-
-    jd_ats_score = round((skill_match_pct * 0.7) + (word_overlap * 0.3), 1)
-    jd_ats_score = min(100.0, max(10.0, jd_ats_score))
-    skill_match_pct = round(min(100.0, skill_match_pct), 1)
+    ats_score, skill_match_pct, matched_skills, missing_skills = calculate_ats_score(
+        candidate_skills,
+        raw_text,
+        jd_text,
+        parsed_data=parsed_data,
+    )
 
     result = {
-        "ats_score": jd_ats_score,
+        "ats_score": ats_score,
         "skill_match_pct": skill_match_pct,
         "matched_skills": matched_skills,
         "missing_skills": missing_skills,
@@ -110,10 +135,15 @@ def match_candidate_to_jd(
             parsed_data,
             raw_text,
             jd_text=jd_text,
-            jd_match_pct=skill_match_pct,
+            jd_match_pct=skill_match_pct if (jd_text and jd_text.strip()) else None,
             missing_skills=missing_skills,
         )
         result["evaluation"] = evaluation
-        result["ats_score"] = round((evaluation["overall_score"] * 0.55) + (jd_ats_score * 0.45), 1)
+        if not (jd_text and jd_text.strip()):
+            result["missing_skills"] = [
+                f"{p['name']} (Improve)"
+                for p in sorted(evaluation["parameter_scores"], key=lambda x: x["score"])[:3]
+                if p["score"] < 70
+            ]
 
     return result
