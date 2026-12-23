@@ -16,8 +16,12 @@ RUN pip install --no-cache-dir email-validator psutil
 
 COPY . .
 
-# Create required storage directories
-RUN mkdir -p /app/uploads /app/quarantine /app/generated_reports
+# Create required storage directories and non-root runtime user
+RUN addgroup --system appgroup && useradd --system --gid appgroup --create-home appuser \
+    && mkdir -p /app/uploads /app/quarantine /app/generated_reports \
+    && chown -R appuser:appgroup /app
+
+USER appuser
 
 EXPOSE 8000
 

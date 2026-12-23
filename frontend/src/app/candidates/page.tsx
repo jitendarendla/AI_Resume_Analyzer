@@ -1,15 +1,16 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Navbar from '@/components/layout/Navbar';
 import FloatingDock from '@/components/layout/FloatingDock';
 import CandidateModal from '@/components/ui/CandidateModal';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
+import { CandidateRecord, UploadHistoryItem } from '@/lib/types';
 import { Search, Eye, ChevronLeft, ChevronRight } from 'lucide-react';
 
 export default function CandidatesPage() {
-  const [candidates, setCandidates] = useState<any[]>([]);
+  const [candidates, setCandidates] = useState<CandidateRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [minScore, setMinScore] = useState(0);
@@ -22,41 +23,33 @@ export default function CandidatesPage() {
   const [pageSize, setPageSize] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
-  const [selectedCandidate, setSelectedCandidate] = useState<any | null>(null);
+  const [selectedCandidate, setSelectedCandidate] = useState<CandidateRecord | null>(null);
 
   const { token } = useAuth();
 
   useEffect(() => {
-    if (token) {
-      fetchFolders();
-    }
+    if (!token) return;
+    let cancelled = false;
+    api
+      .get('/api/reports/history/uploads')
+      .then((res) => {
+        if (cancelled) return;
+        const history: UploadHistoryItem[] = res.data || [];
+        const names = Array.from(
+          new Set(history.map((h) => h.report_name).filter(Boolean))
+        ) as string[];
+        setAvailableFolders(['All Folders', ...names]);
+      })
+      .catch((e) => console.error(e));
+    return () => {
+      cancelled = true;
+    };
   }, [token]);
 
-  useEffect(() => {
-    if (token) {
-      fetchCandidates();
-    } else {
-      setLoading(false);
-    }
-  }, [token, search, minScore, sortBy, sortOrder, selectedFolder, selectedDomain, page, pageSize]);
-
-  const fetchFolders = async () => {
-    try {
-      const res = await api.get('/api/reports/history/uploads');
-      const history = res.data || [];
-      const names = Array.from(
-        new Set(history.map((h: any) => h.report_name).filter(Boolean))
-      ) as string[];
-      setAvailableFolders(['All Folders', ...names]);
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
-  const fetchCandidates = async () => {
+  const fetchCandidates = useCallback(async () => {
     setLoading(true);
     try {
-      const params: any = {
+      const params: Record<string, string | number> = {
         page,
         limit: pageSize,
         sort_by: sortBy,
@@ -84,7 +77,15 @@ export default function CandidatesPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [page, pageSize, sortBy, sortOrder, search, minScore, selectedFolder, selectedDomain]);
+
+  useEffect(() => {
+    if (token) {
+      void Promise.resolve().then(() => fetchCandidates());
+    } else {
+      void Promise.resolve().then(() => setLoading(false));
+    }
+  }, [token, fetchCandidates]);
 
   return (
     <div className="min-h-screen text-[#171717] pb-24" suppressHydrationWarning>

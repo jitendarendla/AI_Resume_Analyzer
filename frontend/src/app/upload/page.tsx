@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Navbar from '@/components/layout/Navbar';
 import FloatingDock from '@/components/layout/FloatingDock';
 import { api } from '@/lib/api';
+import { getApiErrorMessage } from '@/lib/errors';
 import {
   Upload,
   FileText,
@@ -89,10 +90,14 @@ export default function UploadPage() {
 
         if (data.status === 'PROCESSING') {
           setStatusMessage(`Parsing candidate resumes (${done} of ${total})`);
-        } else if (data.status === 'COMPLETED') {
+        } else if (data.status === 'COMPLETED' || data.status === 'PARTIAL') {
           clearInterval(interval);
           setProgress(100);
-          setStatusMessage('Extraction finished');
+          setStatusMessage(
+            data.status === 'PARTIAL'
+              ? `Finished with ${data.failed_files || 0} file error(s)`
+              : 'Extraction finished'
+          );
           setUploading(false);
           setShowSuccessModal(true);
         } else if (data.status === 'FAILED') {
@@ -138,9 +143,9 @@ export default function UploadPage() {
       const sessionId = response.data.session_id;
       setCurrentSessionId(sessionId);
       pollStatus(sessionId);
-    } catch (err: any) {
+    } catch (err: unknown) {
       setUploading(false);
-      alert(err.response?.data?.detail || 'Resume upload failed.');
+      alert(getApiErrorMessage(err, 'Resume upload failed.'));
     }
   };
 
@@ -250,7 +255,7 @@ export default function UploadPage() {
                   <span>Select folder</span>
                   <input
                     type="file"
-                    // @ts-ignore
+                    // @ts-expect-error webkitdirectory is a non-standard folder upload attribute supported by Chromium/Firefox
                     webkitdirectory="true"
                     directory="true"
                     multiple

@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
+import { getApiErrorMessage } from '@/lib/errors';
 import { Mail, Lock, ShieldCheck, CheckCircle2, AlertCircle, Eye, EyeOff, ArrowLeft } from 'lucide-react';
 
 export default function ForgotPasswordPage() {
@@ -30,8 +31,8 @@ export default function ForgotPasswordPage() {
       const res = await api.post('/api/auth/send-otp', { email });
       setMessage(res.data.message || `Verification OTP sent to ${email}`);
       setStep('verify_otp');
-    } catch (err: any) {
-      setError(err.response?.data?.detail || 'Failed to send OTP code.');
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, 'Failed to send OTP code.'));
     } finally {
       setLoading(false);
     }
@@ -47,8 +48,8 @@ export default function ForgotPasswordPage() {
       const res = await api.post('/api/auth/verify-otp', { email, otp_code: otpCode });
       setMessage(res.data.message || 'Email verified');
       setStep('new_password');
-    } catch (err: any) {
-      setError(err.response?.data?.detail || 'Invalid or expired OTP code.');
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, 'Invalid or expired OTP code.'));
     } finally {
       setLoading(false);
     }
@@ -82,8 +83,8 @@ export default function ForgotPasswordPage() {
       setTimeout(() => {
         router.push('/login');
       }, 1200);
-    } catch (err: any) {
-      setError(err.response?.data?.detail || 'Password reset failed.');
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, 'Password reset failed.'));
     } finally {
       setLoading(false);
     }

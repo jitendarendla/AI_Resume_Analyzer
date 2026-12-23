@@ -25,7 +25,7 @@ export function formatLocalDateTime(dateInput?: string | Date | null): string {
       second: '2-digit',
       hour12: true
     });
-  } catch (e) {
+  } catch {
     return String(dateInput);
   }
 }
@@ -46,7 +46,7 @@ export function formatLocalDate(dateInput?: string | Date | null): string {
       month: '2-digit',
       year: 'numeric'
     });
-  } catch (e) {
+  } catch {
     return String(dateInput);
   }
 }

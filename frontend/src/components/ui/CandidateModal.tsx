@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { CandidateRecord, ParameterScoreItem, ProjectSuggestionItem } from '@/lib/types';
 import {
   X,
   Mail,
@@ -17,7 +18,7 @@ import {
 } from 'lucide-react';
 
 interface CandidateModalProps {
-  candidate: any;
+  candidate: CandidateRecord | null;
   onClose: () => void;
 }
 
@@ -51,10 +52,10 @@ export default function CandidateModal({ candidate, onClose }: CandidateModalPro
   const grade =
     evaluation.grade ||
     (overallScore >= 80 ? 'Strong' : overallScore >= 60 ? 'Developing' : 'Needs Improvement');
-  const parameterScores: any[] = evaluation.parameter_scores || [];
+  const parameterScores: ParameterScoreItem[] = evaluation.parameter_scores || [];
   const overallAdvice: string[] = evaluation.overall_advice || [];
   const strengths: string[] = evaluation.strengths || [];
-  const projectSuggestions: any[] = evaluation.project_suggestions || [];
+  const projectSuggestions: ProjectSuggestionItem[] = evaluation.project_suggestions || [];
 
   const getScoreBadgeClass = (score: number) => {
     if (score >= 80) return 'bg-[#ecfdf5] text-[#15803d] border-[#bbf7d0]';
@@ -229,6 +230,10 @@ export default function CandidateModal({ candidate, onClose }: CandidateModalPro
                   <h3 className="text-[13px] font-medium text-[#171717]">Parameter breakdown (02 – 08)</h3>
                   <span className="text-[12px] text-[#737373]">Weighted multi-field rubric</span>
                 </div>
+
+                <p className="text-[11px] text-[#737373] bg-[#fafafa] px-3 py-2 rounded-lg border border-[rgba(23,23,23,0.06)]">
+                  Automated evaluation is an assistive screening summary only. Always apply human review and do not use automated scores alone for hiring decisions.
+                </p>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                   {parameterScores.map((param) => (

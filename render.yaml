@@ -34,8 +34,12 @@ services:
         sync: false
       - key: FIREBASE_DATABASE_URL
         sync: false
+      - key: WEB_CONCURRENCY
+        value: "1"
+      - key: ENABLE_OLLAMA
+        value: "false"
       - key: CORS_ORIGINS
-        value: '["https://*.onrender.com","https://*.vercel.app","http://localhost:3000"]'
+        value: '["https://*.onrender.com","https://*.workers.dev"]'
 
   # -------------------------------------------------------------
   # 2. Next.js Frontend Web Service

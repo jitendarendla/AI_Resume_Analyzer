@@ -61,12 +61,22 @@ def _ensure_recruiter_columns(engine_obj):
     ]
     _ensure_table_columns(engine_obj, "recruiters", recruiter_cols, recruiter_cols)
     _ensure_table_columns(engine_obj, "candidates", candidate_sqlite_cols, candidate_pg_cols)
+    _ensure_table_columns(
+        engine_obj,
+        "upload_sessions",
+        [("failed_files", "INTEGER DEFAULT 0"), ("file_errors", "TEXT DEFAULT '[]'")],
+        [("failed_files", "INTEGER DEFAULT 0"), ("file_errors", "JSON DEFAULT '[]'::json")],
+    )
 
 
 def init_db_engine():
     # Firebase Realtime Database status (never log credentials/URLs)
     if settings.FIREBASE_DATABASE_URL:
         print("[INFO] Firebase Realtime Database configured.")
+
+    env_db_url = os.getenv("DATABASE_URL", "").strip()
+    if settings.ENVIRONMENT == "production" and not env_db_url and not settings.POSTGRES_PASSWORD:
+        raise RuntimeError("DATABASE_URL must be configured in production.")
 
     db_url = get_database_url()
     try:
@@ -81,8 +91,10 @@ def init_db_engine():
         _ensure_recruiter_columns(engine)
         print("[INFO] Successfully connected to Database Storage Engine.")
         return engine
-    except Exception as e:
-        print(f"[INFO] Using High Performance Database Engine.")
+    except Exception as exc:
+        if settings.ENVIRONMENT == "production":
+            raise RuntimeError(f"Failed to connect to production PostgreSQL database: {exc}") from exc
+        print("[INFO] Using local SQLite Database Engine for non-production environment.")
         sqlite_url = "sqlite:///./resume_analyzer.db"
         sqlite_engine = create_engine(sqlite_url, connect_args={"check_same_thread": False})
         _ensure_recruiter_columns(sqlite_engine)

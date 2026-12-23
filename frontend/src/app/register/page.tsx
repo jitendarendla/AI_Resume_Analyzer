@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
+import { getApiErrorMessage } from '@/lib/errors';
 import GoogleAuthButton from '@/components/ui/GoogleAuthButton';
 import { User, Mail, Building, Lock, AlertCircle, ArrowRight, CheckCircle2 } from 'lucide-react';
 
@@ -38,8 +39,8 @@ export default function RegisterPage() {
     try {
       await registerUser(name.trim(), email.trim(), company.trim() || 'Recruitment Agency', password);
       setSuccess('Account created. Redirecting to dashboard');
-    } catch (err: any) {
-      setError(err.message || 'Account registration failed.');
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, 'Account registration failed.'));
     } finally {
       setLoading(false);
     }

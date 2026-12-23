@@ -38,7 +38,9 @@ class UploadSession(Base):
     job_description = Column(Text, nullable=True)
     total_files = Column(Integer, default=0)
     processed_files = Column(Integer, default=0)
-    status = Column(String(50), default="PROCESSING") # PROCESSING, COMPLETED, FAILED
+    failed_files = Column(Integer, default=0)
+    file_errors = Column(JSON, default=list)
+    status = Column(String(50), default="PROCESSING") # PROCESSING, COMPLETED, PARTIAL, FAILED
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
     recruiter = relationship("Recruiter", back_populates="sessions")

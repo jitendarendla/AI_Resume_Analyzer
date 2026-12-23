@@ -5,34 +5,39 @@ import Navbar from '@/components/layout/Navbar';
 import FloatingDock from '@/components/layout/FloatingDock';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
+import { getApiErrorMessage } from '@/lib/errors';
+import { UploadHistoryItem } from '@/lib/types';
 import { formatLocalDateTime } from '@/lib/dateUtils';
 import { FileSpreadsheet, Download, Trash2, Search } from 'lucide-react';
 
 export default function ReportsPage() {
-  const [history, setHistory] = useState<any[]>([]);
+  const [history, setHistory] = useState<UploadHistoryItem[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
 
   const { token } = useAuth();
 
   useEffect(() => {
-    if (token) {
-      fetchUploadHistory();
-    } else {
-      setLoading(false);
+    if (!token) {
+      void Promise.resolve().then(() => setLoading(false));
+      return;
     }
-  }, [token]);
 
-  const fetchUploadHistory = async () => {
-    try {
-      const res = await api.get('/api/reports/history/uploads');
-      setHistory(res.data || []);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
-    }
-  };
+    let cancelled = false;
+    api
+      .get('/api/reports/history/uploads')
+      .then((res) => {
+        if (!cancelled) setHistory(res.data || []);
+      })
+      .catch((e) => console.error(e))
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
 
   const handleDownload = async (identifier: string, reportName: string) => {
     try {
@@ -61,8 +66,8 @@ export default function ReportsPage() {
     try {
       await api.delete(`/api/reports/export/${identifier}`);
       setHistory((prev) => prev.filter((item) => (item.session_id || item.id) !== identifier));
-    } catch (e: any) {
-      alert(e.response?.data?.detail || 'Failed to delete report.');
+    } catch (e: unknown) {
+      alert(getApiErrorMessage(e, 'Failed to delete report.'));
     }
   };
 

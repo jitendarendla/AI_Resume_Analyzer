@@ -6,6 +6,7 @@ import Navbar from '@/components/layout/Navbar';
 import FloatingDock from '@/components/layout/FloatingDock';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
+import { getApiErrorMessage } from '@/lib/errors';
 import { Lock, CheckCircle2, AlertCircle, ArrowLeft } from 'lucide-react';
 
 export default function ChangePasswordPage() {
@@ -51,8 +52,8 @@ export default function ChangePasswordPage() {
 
       setMessage(res.data.message || 'Password updated.');
       setIsSuccess(true);
-    } catch (err: any) {
-      setError(err.response?.data?.detail || 'Failed to update password.');
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, 'Failed to update password.'));
     } finally {
       setLoading(false);
     }

@@ -1,11 +1,13 @@
+import os
 from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
 from sqlalchemy import or_, desc, asc
 
+from app.core.config import settings
 from app.core.database import get_db
 from app.core.dependencies import get_current_recruiter
-from app.models.models import Recruiter, Candidate, CandidateMatch, UploadSession, UploadHistory
+from app.models.models import Recruiter, Candidate, CandidateMatch, UploadSession, UploadHistory, AuditLog
 from app.schemas.schemas import CandidateResponse, CandidateEvaluationSchema, CandidateMatchSchema
 from app.services.parser_service import (
     clean_candidate_name,
@@ -278,3 +280,38 @@ def get_candidate_details(
         raise HTTPException(status_code=404, detail="Candidate not found.")
 
     return _enrich_candidate_response(candidate)
+
+
+@router.delete("/candidates/{candidate_id}")
+def delete_candidate(
+    candidate_id: str,
+    req: Request,
+    recruiter: Recruiter = Depends(get_current_recruiter),
+    db: Session = Depends(get_db)
+):
+    """Delete a candidate record and its uploaded resume file (subject deletion / data hygiene)."""
+    candidate = db.query(Candidate).filter(
+        Candidate.id == candidate_id,
+        Candidate.recruiter_id == recruiter.id
+    ).first()
+    if not candidate:
+        raise HTTPException(status_code=404, detail="Candidate not found.")
+
+    if candidate.file_path:
+        uploads_root = os.path.abspath(settings.UPLOAD_DIR)
+        abs_file = os.path.abspath(candidate.file_path)
+        if abs_file.startswith(uploads_root + os.sep) and os.path.exists(abs_file):
+            try:
+                os.remove(abs_file)
+            except OSError:
+                pass
+
+    db.delete(candidate)
+    db.add(AuditLog(
+        recruiter_id=recruiter.id,
+        action=f"Deleted candidate record {candidate_id}"[:100],
+        ip_address=(req.client.host if req.client else "127.0.0.1")[:50],
+        user_agent=(req.headers.get("user-agent") or "")[:255],
+    ))
+    db.commit()
+    return {"message": "Candidate record deleted."}

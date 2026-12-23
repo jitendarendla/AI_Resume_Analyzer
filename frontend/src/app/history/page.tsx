@@ -5,41 +5,35 @@ import Link from 'next/link';
 import Navbar from '@/components/layout/Navbar';
 import FloatingDock from '@/components/layout/FloatingDock';
 import { api } from '@/lib/api';
+import { getApiErrorMessage } from '@/lib/errors';
+import { DownloadHistoryItem, UploadHistoryItem } from '@/lib/types';
 import { formatLocalDateTime } from '@/lib/dateUtils';
 import { FileText, Download, Trash2, ExternalLink, Search } from 'lucide-react';
 
 export default function HistoryPage() {
   const [activeTab, setActiveTab] = useState<'uploads' | 'downloads'>('uploads');
-  const [uploadLogs, setUploadLogs] = useState<any[]>([]);
-  const [downloadLogs, setDownloadLogs] = useState<any[]>([]);
+  const [uploadLogs, setUploadLogs] = useState<UploadHistoryItem[]>([]);
+  const [downloadLogs, setDownloadLogs] = useState<DownloadHistoryItem[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
-    fetchUploadLogs();
-    fetchDownloadLogs();
-  }, []);
-
-  const fetchUploadLogs = () => {
     api
       .get('/api/reports/history/uploads')
       .then((res) => setUploadLogs(res.data || []))
       .catch((e) => console.error(e));
-  };
-
-  const fetchDownloadLogs = () => {
     api
       .get('/api/reports/history/downloads')
       .then((res) => setDownloadLogs(res.data || []))
       .catch((e) => console.error(e));
-  };
+  }, []);
 
   const handleDeleteUploadRecord = async (id: string) => {
     if (!confirm('Remove this upload history record?')) return;
     try {
       await api.delete(`/api/reports/history/uploads/${id}`);
       setUploadLogs((prev) => prev.filter((item) => item.id !== id));
-    } catch (err: any) {
-      alert(err.response?.data?.detail || 'Failed to remove history record.');
+    } catch (err: unknown) {
+      alert(getApiErrorMessage(err, 'Failed to remove history record.'));
     }
   };
 
@@ -48,8 +42,8 @@ export default function HistoryPage() {
     try {
       await api.delete(`/api/reports/history/downloads/${id}`);
       setDownloadLogs((prev) => prev.filter((item) => item.id !== id));
-    } catch (err: any) {
-      alert(err.response?.data?.detail || 'Failed to remove history record.');
+    } catch (err: unknown) {
+      alert(getApiErrorMessage(err, 'Failed to remove history record.'));
     }
   };
 

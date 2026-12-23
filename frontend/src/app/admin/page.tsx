@@ -1,11 +1,13 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Navbar from '@/components/layout/Navbar';
 import FloatingDock from '@/components/layout/FloatingDock';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
+import { getApiErrorMessage, getApiErrorStatus } from '@/lib/errors';
+import { AuditLogItem, RecruiterSummary } from '@/lib/types';
 import { formatLocalDateTime } from '@/lib/dateUtils';
 import {
   RefreshCw,
@@ -71,18 +73,15 @@ export default function AdminDashboardPage() {
 
   const [health, setHealth] = useState<ServerHealth | null>(null);
   const [stats, setStats] = useState<SystemStats | null>(null);
-  const [recruiters, setRecruiters] = useState<any[]>([]);
-  const [auditLogs, setAuditLogs] = useState<any[]>([]);
+  const [recruiters, setRecruiters] = useState<RecruiterSummary[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>([]);
 
   const [newCorsDomain, setNewCorsDomain] = useState('');
   const [corsOriginsList, setCorsOriginsList] = useState<string[]>([]);
   const [savingCors, setSavingCors] = useState(false);
   const [maintenanceMsg, setMaintenanceMsg] = useState<string | null>(null);
 
-  const fetchAdminData = async () => {
-    setLoading(true);
-    setError(null);
-
+  const loadAdminData = useCallback(async () => {
     const token =
       typeof window !== 'undefined'
         ? localStorage.getItem('token') || sessionStorage.getItem('token')
@@ -113,22 +112,29 @@ export default function AdminDashboardPage() {
       setStats(statsRes.data);
       setRecruiters(recRes.data || []);
       setAuditLogs(logsRes.data || []);
-    } catch (err: any) {
-      if (err.response?.status === 403 || err.response?.status === 401) {
+    } catch (err: unknown) {
+      const status = getApiErrorStatus(err);
+      if (status === 403 || status === 401) {
         setError('Administrator privileges are required to view server controls.');
       } else {
-        setError(err.response?.data?.detail || err.message || 'Failed to load server metrics.');
+        setError(getApiErrorMessage(err, 'Failed to load server metrics.'));
       }
     } finally {
       setLoading(false);
     }
+  }, [router, user]);
+
+  const fetchAdminData = () => {
+    setLoading(true);
+    setError(null);
+    void loadAdminData();
   };
 
   useEffect(() => {
     if (!authLoading) {
-      fetchAdminData();
+      void Promise.resolve().then(() => loadAdminData());
     }
-  }, [authLoading, user]);
+  }, [authLoading, loadAdminData]);
 
   const handleAddDomain = () => {
     if (!newCorsDomain.trim()) return;
@@ -151,8 +157,8 @@ export default function AdminDashboardPage() {
         setCorsOriginsList(res.data.active_allowed_origins);
       }
       alert('CORS configuration saved.');
-    } catch (err: any) {
-      alert(err.response?.data?.detail || 'Failed to update CORS configuration.');
+    } catch (err: unknown) {
+      alert(getApiErrorMessage(err, 'Failed to update CORS configuration.'));
     } finally {
       setSavingCors(false);
     }
@@ -164,8 +170,8 @@ export default function AdminDashboardPage() {
       const res = await api.post('/api/admin/maintenance/cleanup');
       setMaintenanceMsg(res.data?.message || 'Cleanup finished');
       fetchAdminData();
-    } catch (err: any) {
-      alert(err.response?.data?.detail || 'Cleanup failed.');
+    } catch (err: unknown) {
+      alert(getApiErrorMessage(err, 'Cleanup failed.'));
     }
   };
 
@@ -174,8 +180,8 @@ export default function AdminDashboardPage() {
     try {
       await api.delete(`/api/admin/recruiters/${id}`);
       fetchAdminData();
-    } catch (err: any) {
-      alert(err.response?.data?.detail || 'Failed to delete recruiter.');
+    } catch (err: unknown) {
+      alert(getApiErrorMessage(err, 'Failed to delete recruiter.'));
     }
   };
 
@@ -222,7 +228,11 @@ export default function AdminDashboardPage() {
             <button
               key={tab.id}
               type="button"
-              onClick={() => setActiveTab(tab.id as any)}
+              onClick={() =>
+                setActiveTab(
+                  tab.id as 'health' | 'cors' | 'maintenance' | 'recruiters' | 'audit'
+                )
+              }
               className={`px-3.5 py-1.5 rounded-lg transition-colors duration-150 cursor-pointer ${
                 activeTab === tab.id
                   ? 'bg-white text-[#171717] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.05)]'
@@ -496,7 +506,7 @@ export default function AdminDashboardPage() {
         {/* Tab 5: Audit Logs */}
         {activeTab === 'audit' && (
           <div className="bg-white border border-[rgba(23,23,23,0.08)] shadow-[0_1px_2px_rgba(0,0,0,0.04)] rounded-xl divide-y divide-[rgba(23,23,23,0.06)] max-h-[65vh] overflow-y-auto">
-            {auditLogs.map((log: any) => (
+            {auditLogs.map((log: AuditLogItem) => (
               <div
                 key={log.id}
                 className="px-5 py-3.5 flex items-center justify-between gap-4 text-[13px]"

@@ -7,6 +7,7 @@ import Navbar from '@/components/layout/Navbar';
 import FloatingDock from '@/components/layout/FloatingDock';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
+import { getApiErrorMessage } from '@/lib/errors';
 import { formatLocalDateTime } from '@/lib/dateUtils';
 import {
   User,
@@ -46,11 +47,20 @@ const emptyForm: ProfileFormState = {
   bio: '',
 };
 
+type ProfileRecord = Partial<ProfileFormState> & {
+  id?: string;
+  name?: string;
+  email?: string;
+  full_name?: string;
+  created_at?: string;
+  is_admin?: boolean;
+};
+
 export default function ProfilePage() {
   const router = useRouter();
   const { user, token, updateProfile, isLoading } = useAuth();
 
-  const [profileData, setProfileData] = useState<any>(null);
+  const [profileData, setProfileData] = useState<ProfileRecord | null>(null);
   const [form, setForm] = useState<ProfileFormState>(emptyForm);
   const [isEditing, setIsEditing] = useState(false);
   const [loadingProfile, setLoadingProfile] = useState(true);
@@ -58,7 +68,7 @@ export default function ProfilePage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-  const syncFormFromUser = (src: any) => {
+  const syncFormFromUser = (src: Partial<ProfileRecord> | null | undefined) => {
     setForm({
       name: src?.name || '',
       email: src?.email || '',
@@ -79,30 +89,30 @@ export default function ProfilePage() {
     if (!token) return;
 
     let cancelled = false;
-    setLoadingProfile(true);
-    api
-      .get('/api/auth/me')
-      .then((res) => {
+    const loadProfile = async () => {
+      try {
+        const res = await api.get('/api/auth/me');
         if (cancelled) return;
-        const fresh = res.data;
+        const fresh = res.data as ProfileRecord;
         setProfileData(fresh);
         syncFormFromUser(fresh);
-      })
-      .catch(() => {
+      } catch {
         if (cancelled) return;
         if (user) {
-          setProfileData(user);
-          syncFormFromUser(user);
+          setProfileData(user as ProfileRecord);
+          syncFormFromUser(user as ProfileRecord);
         }
-      })
-      .finally(() => {
+      } finally {
         if (!cancelled) setLoadingProfile(false);
-      });
+      }
+    };
+
+    void loadProfile();
 
     return () => {
       cancelled = true;
     };
-  }, [token, isLoading]);
+  }, [token, isLoading, router, user]);
 
   const activeUser = profileData || user;
 
@@ -149,8 +159,8 @@ export default function ProfilePage() {
       syncFormFromUser(updated);
       setIsEditing(false);
       setSuccess('Profile details updated successfully.');
-    } catch (err: any) {
-      setError(err.message || 'Could not update profile details.');
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, 'Could not update profile details.'));
     } finally {
       setSaving(false);
     }

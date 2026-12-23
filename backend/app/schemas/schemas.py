@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Optional, List
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 # Auth Schemas
 class RecruiterRegister(BaseModel):
@@ -78,8 +78,7 @@ class CandidateMatchSchema(BaseModel):
     missing_skills: List[str]
     ranking: int = 0
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class CandidateResponse(BaseModel):
     id: str
@@ -107,8 +106,7 @@ class CandidateResponse(BaseModel):
     created_at: datetime
     match: Optional[CandidateMatchSchema] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 # Upload Session Schema
 class UploadSessionResponse(BaseModel):
@@ -116,6 +114,8 @@ class UploadSessionResponse(BaseModel):
     report_name: str
     total_files: int
     processed_files: int
+    failed_files: int = 0
+    file_errors: List[dict] = []
     status: str
     created_at: datetime
 
@@ -127,8 +127,7 @@ class UploadHistoryResponse(BaseModel):
     resume_count: int
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class DownloadHistoryResponse(BaseModel):
     id: str
@@ -136,8 +135,7 @@ class DownloadHistoryResponse(BaseModel):
     excel_file: str
     download_date: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 # Audit Log Schema
 class AuditLogResponse(BaseModel):
@@ -148,8 +146,7 @@ class AuditLogResponse(BaseModel):
     user_agent: str
     timestamp: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 # Dashboard Stats Schema
 class DashboardStats(BaseModel):

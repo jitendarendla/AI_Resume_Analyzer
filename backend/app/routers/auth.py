@@ -78,6 +78,31 @@ class ChangePasswordRequest(BaseModel):
 class RefreshTokenRequest(BaseModel):
     refresh_token: str = Field(..., min_length=10)
 
+class LogoutRequest(BaseModel):
+    refresh_token: Optional[str] = None
+
+def _persist_revoked_jti(db: Session, raw_token: str) -> None:
+    """Persist token JTI into RevokedToken table and prune expired entries."""
+    revoke_token(raw_token)
+    payload = decode_token(raw_token) or {}
+    if not payload:
+        # decode_token returns None if already in local revoked_tokens; decode without local cache check via jose
+        from jose import jwt as _jose_jwt, JWTError as _JWTError
+        try:
+            payload = _jose_jwt.decode(raw_token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+        except _JWTError:
+            payload = {}
+    jti = payload.get("jti")
+    if jti and not db.query(RevokedToken.id).filter(RevokedToken.jti == jti).first():
+        exp_ts = payload.get("exp")
+        exp_dt = datetime.fromtimestamp(exp_ts, tz=timezone.utc) if exp_ts else None
+        db.add(RevokedToken(jti=jti, expires_at=exp_dt))
+    # Prune expired revocations to prevent unbounded table growth
+    db.query(RevokedToken).filter(
+        RevokedToken.expires_at.isnot(None),
+        RevokedToken.expires_at < datetime.now(timezone.utc),
+    ).delete(synchronize_session=False)
+
 @router.post("/register", response_model=dict, status_code=status.HTTP_201_CREATED)
 @limiter.limit("5/minute")
 def register_recruiter(request: Request, data: RecruiterRegister, db: Session = Depends(get_db)):
@@ -333,27 +358,37 @@ def refresh_access_token(request: Request, body: RefreshTokenRequest, db: Sessio
     if not recruiter:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Account not found.")
 
+    # Rotate refresh token: revoke consumed refresh token JTI across all workers
+    _persist_revoked_jti(db, body.refresh_token)
     new_access_token = create_access_token(data={"sub": recruiter.id})
-    return {"access_token": new_access_token, "token_type": "bearer"}
+    new_refresh_token = create_refresh_token(data={"sub": recruiter.id})
+    db.commit()
+    return {
+        "access_token": new_access_token,
+        "refresh_token": new_refresh_token,
+        "token_type": "bearer",
+    }
 
 @router.post("/logout")
 def logout_recruiter(
     request: Request,
+    body: Optional[LogoutRequest] = None,
     recruiter: Recruiter = Depends(get_current_recruiter),
     db: Session = Depends(get_db)
 ):
     auth_header = request.headers.get("Authorization", "")
     if auth_header.startswith("Bearer "):
         raw_token = auth_header.split(" ", 1)[1].strip()
-        revoke_token(raw_token)
-        payload = decode_token(raw_token)
-        if payload and payload.get("jti"):
-            jti = payload["jti"]
-            if not db.query(RevokedToken.id).filter(RevokedToken.jti == jti).first():
-                exp_ts = payload.get("exp")
-                exp_dt = datetime.fromtimestamp(exp_ts, tz=timezone.utc) if exp_ts else None
-                db.add(RevokedToken(jti=jti, expires_at=exp_dt))
-                db.commit()
+        _persist_revoked_jti(db, raw_token)
+    if body and body.refresh_token:
+        _persist_revoked_jti(db, body.refresh_token)
+    db.add(AuditLog(
+        recruiter_id=recruiter.id,
+        action="Recruiter Signed Out",
+        ip_address=(request.client.host if request.client else "127.0.0.1")[:50],
+        user_agent=(request.headers.get("user-agent") or "")[:255],
+    ))
+    db.commit()
 
     return {"message": "Signed out successfully."}
 
@@ -379,7 +414,20 @@ def send_otp(request: Request, body: SendOTPRequest, db: Session = Depends(get_d
         db.add(new_otp)
         db.commit()
 
-        send_resend_otp_email(normalized_email, generated_code)
+        delivery = send_resend_otp_email(normalized_email, generated_code)
+        if settings.ENVIRONMENT == "production" and delivery.get("status") in ("logged_only", "smtp_failed"):
+            new_otp.is_used = True
+            db.add(AuditLog(
+                recruiter_id=recruiter.id,
+                action="OTP Delivery Failed",
+                ip_address=(request.client.host if request.client else "127.0.0.1")[:50],
+                user_agent=(request.headers.get("user-agent") or "")[:255],
+            ))
+            db.commit()
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Verification email service is currently unavailable. Please contact support.",
+            )
 
     return {
         "message": "If an account exists for that email, a 6-digit verification code has been sent."

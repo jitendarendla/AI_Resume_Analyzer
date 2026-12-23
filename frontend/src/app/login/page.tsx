@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
+import { getApiErrorMessage } from '@/lib/errors';
 import GoogleAuthButton from '@/components/ui/GoogleAuthButton';
 import { Mail, Lock, AlertCircle, ArrowRight } from 'lucide-react';
 
@@ -21,8 +22,8 @@ export default function LoginPage() {
 
     try {
       await loginWithEmail(email.trim(), password);
-    } catch (err: any) {
-      setError(err.message || 'Invalid email address or password.');
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, 'Invalid email address or password.'));
     } finally {
       setLoading(false);
     }

@@ -1,11 +1,10 @@
 import { NextResponse } from 'next/server';
-import type { NextRequest } from 'next/server';
 
-export default function proxy(request: NextRequest) {
+export default function proxy() {
   return NextResponse.next();
 }
 
-export function middleware(request: NextRequest) {
+export function middleware() {
   return NextResponse.next();
 }
 

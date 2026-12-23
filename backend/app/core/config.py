@@ -1,6 +1,7 @@
 import os
 import json
 import secrets
+from pydantic import ConfigDict
 from pydantic_settings import BaseSettings
 
 def _parse_cors_origins() -> list[str]:
@@ -15,10 +16,13 @@ def _parse_cors_origins() -> list[str]:
     return [
         "http://localhost:3000",
         "http://127.0.0.1:3000",
+        "http://localhost:3001",
+        "http://127.0.0.1:3001",
         "http://localhost:8000",
         "http://127.0.0.1:8000",
         "https://*.vercel.app",
         "https://*.onrender.com",
+        "https://*.workers.dev",
     ]
 
 class Settings(BaseSettings):
@@ -59,6 +63,7 @@ class Settings(BaseSettings):
 
     # Upload limits
     MAX_FILE_SIZE_MB: int = 10
+    MAX_BATCH_SIZE_MB: int = int(os.getenv("MAX_BATCH_SIZE_MB", "100"))
     MAX_RESUMES_PER_UPLOAD: int = 1000
     ALLOWED_EXTENSIONS: set[str] = {"pdf", "doc", "docx", "txt"}
     UPLOAD_DIR: str = os.path.join(os.path.dirname(__file__), "..", "..", "uploads")
@@ -75,9 +80,7 @@ class Settings(BaseSettings):
     # Authorized Admin Account(s)
     ADMIN_EMAIL: str = os.getenv("ADMIN_EMAIL", "jitendarendla@gmail.com")
 
-    class Config:
-        case_sensitive = True
-        env_file = ".env"
+    model_config = ConfigDict(case_sensitive=True, env_file=".env")
 
 settings = Settings()
 

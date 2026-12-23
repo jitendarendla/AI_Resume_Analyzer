@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import Navbar from '@/components/layout/Navbar';
 import FloatingDock from '@/components/layout/FloatingDock';
 import StatCard from '@/components/ui/StatCard';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
+import { DashboardStats, UploadHistoryItem } from '@/lib/types';
 import { formatLocalDateTime } from '@/lib/dateUtils';
 import { Upload, Users, ArrowUpRight, ChevronRight } from 'lucide-react';
 import {
@@ -20,36 +21,41 @@ import {
 } from 'recharts';
 
 export default function DashboardPage() {
-  const [stats, setStats] = useState<any>(null);
+  const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
   const [barAnalysisMode, setBarAnalysisMode] = useState<'date' | 'week'>('date');
   const [selectedExpFolder, setSelectedExpFolder] = useState<string>('All Folders');
 
   const { token } = useAuth();
 
   useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (token) {
-      fetchStats();
-    } else if (mounted) {
-      setLoading(false);
+    if (!token) {
+      if (mounted) {
+        void Promise.resolve().then(() => setLoading(false));
+      }
+      return;
     }
+
+    let cancelled = false;
+    api
+      .get('/api/reports/stats')
+      .then((res) => {
+        if (!cancelled) setStats(res.data);
+      })
+      .catch((e) => console.error(e))
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [token, mounted]);
-
-  const fetchStats = async () => {
-    try {
-      const res = await api.get('/api/reports/stats');
-      setStats(res.data);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const expByFolderDict = stats?.exp_by_folder || {};
   const rawFolderList = Object.keys(expByFolderDict);
@@ -120,7 +126,7 @@ export default function DashboardPage() {
           />
           <StatCard
             title="Parser status"
-            value={stats?.total_resumes > 0 ? 'Ready' : 'Idle'}
+            value={(stats?.total_resumes ?? 0) > 0 ? 'Ready' : 'Idle'}
             subtitle={stats?.ai_processing_status || 'Awaiting uploads'}
           />
         </div>
@@ -288,7 +294,7 @@ export default function DashboardPage() {
 
           {stats?.recent_uploads && stats.recent_uploads.length > 0 ? (
             <div className="divide-y divide-[rgba(23,23,23,0.06)]">
-              {stats.recent_uploads.map((upload: any) => (
+              {stats.recent_uploads.map((upload: UploadHistoryItem) => (
                 <div
                   key={upload.id}
                   className="px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#fafafa] transition-colors duration-150"

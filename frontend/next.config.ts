@@ -1,7 +1,12 @@
 import type { NextConfig } from "next";
 
+const isVinextRuntime = process.argv.some((arg) => {
+  const lower = arg.toLowerCase();
+  return lower.includes("vite") || lower.includes("vinext");
+});
+
 const nextConfig: NextConfig = {
-  output: "standalone",
+  ...(isVinextRuntime ? {} : { output: "standalone" }),
   async rewrites() {
     let backendTarget = 'http://127.0.0.1:8000';
     if (process.env.NEXT_PUBLIC_API_URL) {

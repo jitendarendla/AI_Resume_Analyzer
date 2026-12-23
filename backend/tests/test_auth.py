@@ -24,7 +24,7 @@ def test_register_and_login():
         "password": password
     }
     reg_res = client.post("/api/auth/register", json=reg_data)
-    assert reg_res.status_code in [200, 400] # 400 if already exists from previous run
+    assert reg_res.status_code in [200, 201, 400] # 201 on new registration, 400 if already exists
 
     # Login
     login_data = {
@@ -248,3 +248,48 @@ def test_faq_email_endpoint_validates_and_dispatches():
     assert ok_res.status_code == 200
     assert "sent" in ok_res.json()["message"].lower()
     mock_send.assert_called_once()
+
+
+def test_readiness_and_token_rotation_and_logout_revocation():
+    ready_res = client.get("/ready")
+    assert ready_res.status_code in (200, 503)
+    assert "checks" in ready_res.json()
+    assert ready_res.json()["checks"]["database"] == "ok"
+
+    email = f"rotate.{uuid.uuid4().hex[:8]}@example.com"
+    password = "Password123!"
+    reg = client.post("/api/auth/register", json={
+        "name": "Rotation Tester",
+        "email": email,
+        "company": "Test Org",
+        "password": password,
+    })
+    assert reg.status_code == 201
+
+    login = client.post("/api/auth/login", json={"email": email, "password": password})
+    assert login.status_code == 200
+    access_1 = login.json()["access_token"]
+    refresh_1 = login.json()["refresh_token"]
+
+    # Refresh rotates refresh token and revokes previous refresh token
+    ref = client.post("/api/auth/refresh", json={"refresh_token": refresh_1})
+    assert ref.status_code == 200
+    access_2 = ref.json()["access_token"]
+    refresh_2 = ref.json()["refresh_token"]
+    assert refresh_2 != refresh_1
+
+    reuse = client.post("/api/auth/refresh", json={"refresh_token": refresh_1})
+    assert reuse.status_code == 401
+
+    # Logout revokes both access_2 and refresh_2 in DB
+    out = client.post(
+        "/api/auth/logout",
+        headers={"Authorization": f"Bearer {access_2}"},
+        json={"refresh_token": refresh_2},
+    )
+    assert out.status_code == 200
+
+    me_after = client.get("/api/auth/me", headers={"Authorization": f"Bearer {access_2}"})
+    assert me_after.status_code == 401
+    ref_after = client.post("/api/auth/refresh", json={"refresh_token": refresh_2})
+    assert ref_after.status_code == 401

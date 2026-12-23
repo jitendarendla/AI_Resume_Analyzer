@@ -103,10 +103,7 @@ def send_smtp_fallback_email(to_email: str, otp_code: str) -> dict:
       </div>
     </div>
     """
-    res = _send_via_smtp(to_email, f"Your Verification OTP Code: {otp_code}", html_content)
-    if res.get("status") in ("logged_only", "smtp_failed"):
-        res["otp"] = otp_code
-    return res
+    return _send_via_smtp(to_email, "Your Verification OTP Code", html_content)
 
 
 def send_resend_otp_email(to_email: str, otp_code: str) -> dict:
@@ -131,7 +128,7 @@ def send_resend_otp_email(to_email: str, otp_code: str) -> dict:
       </div>
     </div>
     """
-    return _dispatch_email(to_email, f"Your Verification OTP Code: {otp_code}", html_content)
+    return _dispatch_email(to_email, "Your Verification OTP Code", html_content)
 
 
 def send_faq_inquiry_email(sender_name: str, sender_email: str, question: str) -> dict:

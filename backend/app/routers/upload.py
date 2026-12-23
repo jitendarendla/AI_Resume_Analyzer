@@ -22,8 +22,9 @@ limiter = Limiter(key_func=get_remote_address)
 # Max 4 concurrent worker threads to prevent RAM memory spikes on 512MB RAM server instances
 thread_pool = concurrent.futures.ThreadPoolExecutor(max_workers=4)
 
-def process_single_resume(session_id: str, recruiter_id: str, file_path: str, filename: str, job_description: str):
+def process_single_resume(session_id: str, recruiter_id: str, file_path: str, filename: str, job_description: str) -> Optional[dict]:
     db: Session = SessionLocal()
+    file_error: Optional[dict] = None
     try:
         try:
             raw_text = extract_text_from_file(file_path)
@@ -88,12 +89,14 @@ def process_single_resume(session_id: str, recruiter_id: str, file_path: str, fi
     except Exception as e:
         db.rollback()
         print(f"[ERROR] Failed to process resume {filename}: {e}")
+        file_error = {"filename": filename, "error": str(e)[:200]}
     finally:
         # Atomic counter increment guaranteed even on individual file failure
         try:
-            db.query(UploadSession).filter(UploadSession.id == session_id).update(
-                {UploadSession.processed_files: UploadSession.processed_files + 1}
-            )
+            updates = {UploadSession.processed_files: UploadSession.processed_files + 1}
+            if file_error is not None:
+                updates[UploadSession.failed_files] = UploadSession.failed_files + 1
+            db.query(UploadSession).filter(UploadSession.id == session_id).update(updates)
             db.commit()
         except Exception as inc_err:
             db.rollback()
@@ -101,6 +104,7 @@ def process_single_resume(session_id: str, recruiter_id: str, file_path: str, fi
         finally:
             db.close()
             gc.collect()
+    return file_error
 
 def run_bulk_processing(session_id: str, recruiter_id: str, file_tuples: list, job_description: str):
     futures = [
@@ -109,13 +113,30 @@ def run_bulk_processing(session_id: str, recruiter_id: str, file_tuples: list, j
     ]
     concurrent.futures.wait(futures)
 
-    # Always mark batch status COMPLETED in database
+    errors = []
+    for fut in futures:
+        try:
+            err = fut.result()
+            if err:
+                errors.append(err)
+        except Exception as exc:
+            errors.append({"filename": "unknown", "error": str(exc)[:200]})
+
     db: Session = SessionLocal()
     try:
         session_obj = db.query(UploadSession).filter(UploadSession.id == session_id).first()
         if session_obj:
-            session_obj.status = "COMPLETED"
-            session_obj.processed_files = len(file_tuples)
+            total = len(file_tuples)
+            failed_count = len(errors)
+            session_obj.processed_files = total
+            session_obj.failed_files = failed_count
+            session_obj.file_errors = errors[:50]
+            if failed_count >= total and total > 0:
+                session_obj.status = "FAILED"
+            elif failed_count > 0:
+                session_obj.status = "PARTIAL"
+            else:
+                session_obj.status = "COMPLETED"
             db.commit()
     except Exception as e:
         db.rollback()
@@ -219,6 +240,8 @@ async def upload_resumes(
 
     file_tuples = []
     rejected_files = []
+    total_batch_bytes = 0
+    max_batch_bytes = settings.MAX_BATCH_SIZE_MB * 1024 * 1024
 
     for file in files:
         raw_name = getattr(file, "filename", None) or "resume"
@@ -227,6 +250,17 @@ async def upload_resumes(
         if not is_safe:
             rejected_files.append({"filename": clean_filename, "reason": msg})
             continue
+
+        file.file.seek(0, os.SEEK_END)
+        file_size = file.file.tell()
+        file.file.seek(0)
+        if total_batch_bytes + file_size > max_batch_bytes:
+            rejected_files.append({
+                "filename": clean_filename,
+                "reason": f"Aggregate batch size exceeds {settings.MAX_BATCH_SIZE_MB} MB limit.",
+            })
+            continue
+        total_batch_bytes += file_size
 
         import re as _re
         safe_filename = _re.sub(r"[^a-zA-Z0-9._-]+", "_", clean_filename).strip("._") or "resume_file"
@@ -297,6 +331,8 @@ def get_upload_status(session_id: str, recruiter: Recruiter = Depends(get_curren
         "report_name": session_obj.report_name,
         "total_files": session_obj.total_files,
         "processed_files": session_obj.processed_files,
+        "failed_files": session_obj.failed_files or 0,
+        "file_errors": session_obj.file_errors or [],
         "progress_percentage": progress_pct,
         "status": session_obj.status
     }

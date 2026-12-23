@@ -2,10 +2,33 @@
 
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
+import { getApiErrorMessage } from '@/lib/errors';
+
+interface GoogleCodeClient {
+  requestCode: () => void;
+}
+
+interface GoogleIdentityNamespace {
+  accounts?: {
+    oauth2?: {
+      initCodeClient: (config: {
+        client_id: string;
+        scope: string;
+        ux_mode: string;
+        callback: (response: {
+          code?: string;
+          error?: string;
+          error_description?: string;
+        }) => void | Promise<void>;
+        error_callback?: (err: { type?: string }) => void;
+      }) => GoogleCodeClient;
+    };
+  };
+}
 
 declare global {
   interface Window {
-    google?: any;
+    google?: GoogleIdentityNamespace;
   }
 }
 
@@ -113,8 +136,8 @@ export default function GoogleAuthButton({
               redirect_uri: 'postmessage',
               company: company?.trim() || undefined,
             });
-          } catch (err: any) {
-            onError?.(err.message || 'Google authentication failed.');
+          } catch (err: unknown) {
+            onError?.(getApiErrorMessage(err, 'Google authentication failed.'));
           } finally {
             setConnecting(false);
           }
@@ -128,8 +151,8 @@ export default function GoogleAuthButton({
       });
 
       codeClient.requestCode();
-    } catch (err: any) {
-      onError?.(err.message || 'Unable to start Google sign-in.');
+    } catch (err: unknown) {
+      onError?.(getApiErrorMessage(err, 'Unable to start Google sign-in.'));
       setConnecting(false);
     }
   };

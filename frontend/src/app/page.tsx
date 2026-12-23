@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import Navbar from '@/components/layout/Navbar';
 import FloatingDock from '@/components/layout/FloatingDock';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
+import { getApiErrorMessage } from '@/lib/errors';
 import {
   ArrowRight,
   FolderUp,
@@ -127,26 +128,21 @@ const USE_CASES = [
 
 export default function RootHomePage() {
   const { user, token } = useAuth();
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
 
-  const [faqName, setFaqName] = useState('');
-  const [faqEmail, setFaqEmail] = useState('');
+  const [faqName, setFaqName] = useState<string | null>(null);
+  const [faqEmail, setFaqEmail] = useState<string | null>(null);
   const [faqMessage, setFaqMessage] = useState('');
   const [sendingFaq, setSendingFaq] = useState(false);
   const [faqError, setFaqError] = useState('');
   const [faqSuccess, setFaqSuccess] = useState('');
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (user) {
-      setFaqName((prev) => prev || user.full_name || user.name || '');
-      setFaqEmail((prev) => prev || user.email || '');
-    }
-  }, [user]);
-
+  const activeFaqName = faqName ?? (user?.full_name || user?.name || '');
+  const activeFaqEmail = faqEmail ?? (user?.email || '');
   const isAuthed = mounted && Boolean(token);
 
   const handleFaqSubmit = async (e: React.FormEvent) => {
@@ -154,11 +150,11 @@ export default function RootHomePage() {
     setFaqError('');
     setFaqSuccess('');
 
-    if (faqName.trim().length < 2) {
+    if (activeFaqName.trim().length < 2) {
       setFaqError('Please enter your name (at least 2 characters).');
       return;
     }
-    if (!faqEmail.trim() || !faqEmail.includes('@')) {
+    if (!activeFaqEmail.trim() || !activeFaqEmail.includes('@')) {
       setFaqError('Please enter a valid email address.');
       return;
     }
@@ -170,14 +166,16 @@ export default function RootHomePage() {
     setSendingFaq(true);
     try {
       const res = await api.post('/api/auth/faq-email', {
-        name: faqName.trim(),
-        email: faqEmail.trim(),
+        name: activeFaqName.trim(),
+        email: activeFaqEmail.trim(),
         message: faqMessage.trim(),
       });
       setFaqSuccess(res.data?.message || 'Your question has been sent. We will reply to your email shortly.');
       setFaqMessage('');
-    } catch (err: any) {
-      setFaqError(err.response?.data?.detail || 'Could not send your question right now. Please try again.');
+    } catch (err: unknown) {
+      setFaqError(
+        getApiErrorMessage(err, 'Could not send your question right now. Please try again.')
+      );
     } finally {
       setSendingFaq(false);
     }
@@ -405,7 +403,7 @@ export default function RootHomePage() {
                     id="faq-name"
                     type="text"
                     required
-                    value={faqName}
+                    value={activeFaqName}
                     onChange={(e) => setFaqName(e.target.value)}
                     placeholder="Full name"
                     className="w-full h-10 bg-white border border-[rgba(23,23,23,0.12)] text-[#171717] px-3 rounded-lg focus:outline-none focus:border-[#2563eb] text-[14px]"
@@ -420,7 +418,7 @@ export default function RootHomePage() {
                     id="faq-email"
                     type="email"
                     required
-                    value={faqEmail}
+                    value={activeFaqEmail}
                     onChange={(e) => setFaqEmail(e.target.value)}
                     placeholder="name@company.com"
                     className="w-full h-10 bg-white border border-[rgba(23,23,23,0.12)] text-[#171717] px-3 rounded-lg focus:outline-none focus:border-[#2563eb] text-[14px]"
