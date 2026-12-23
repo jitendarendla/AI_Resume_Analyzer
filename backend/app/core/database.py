@@ -5,10 +5,12 @@ from sqlalchemy.orm import declarative_base, sessionmaker
 from app.core.config import settings
 
 def get_database_url():
-    env_db_url = os.getenv("DATABASE_URL", "")
+    env_db_url = os.getenv("DATABASE_URL", "").strip()
     if env_db_url:
         if env_db_url.startswith("postgres://"):
             env_db_url = env_db_url.replace("postgres://", "postgresql://", 1)
+        elif env_db_url.startswith("postgres+"):
+            env_db_url = env_db_url.replace("postgres+", "postgresql+", 1)
         return env_db_url
 
     encoded_password = urllib.parse.quote_plus(settings.POSTGRES_PASSWORD)
